@@ -899,3 +899,206 @@ nav kbd {
   font-size: 0.88em;
   text-align: center;
 }
+
+/* Street journal, orders, and daily market */
+.content .chapter-banner,
+.forecast,
+.market-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75em;
+  padding: 0.65em 0.8em;
+  background: #cf8e3826;
+  border: 1px solid #bd8048;
+  border-radius: 0.38em;
+  color: #76401e;
+  margin: 0.7em 0;
+  line-height: 1.55;
+}
+.content .chapter-banner {
+  font-weight: 700;
+}
+.chapter-banner b,
+.prize,
+.market-banner b {
+  color: #21624e !important;
+}
+.forecast {
+  font-size: 0.92em;
+  justify-content: flex-start;
+}
+.forecast b {
+  flex: none;
+  color: #863919;
+}
+.content .chapter-card {
+  display: block;
+  background: #fff4d7b3;
+  border: 1px solid #ca945e;
+  padding: 0.9em;
+  margin-bottom: 0.9em;
+  border-radius: 5px;
+  box-shadow: 1px 3px 0 #b88b462f;
+}
+.chapter-card header {
+  position: static;
+  inset: auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.82em;
+  margin-bottom: 0.6em;
+  width: auto;
+}
+.chapter-card .portrait.tile {
+  width: 3.3em;
+  height: 3.3em;
+}
+.chapter-card small {
+  display: block;
+  line-height: 1.5;
+}
+.chapter-card p {
+  margin: 0 0 0.5em;
+  line-height: 1.6;
+  font-size: 0.95em;
+}
+.chapter-card .stamp {
+  margin-left: auto;
+  color: #983d1b;
+  font-size: 0.87em;
+  transform: rotate(-5deg);
+  border: 2px double currentColor;
+  border-radius: 3px;
+  padding: 0.2em 0.5em;
+  white-space: nowrap;
+}
+.chapter-card .stamp.done {
+  color: #226048;
+}
+.pin .quest-flag {
+  position: absolute;
+  bottom: calc(100% - 0.18em);
+  right: -0.3em;
+  background: #a1311b;
+  border: 1px solid #ffc073;
+  border-radius: 4px;
+  text-shadow: none;
+  padding: 0.26em 0.57em;
+  color: #fff2cf;
+  box-shadow: 1px 2px 2px #3b1809aa;
+}
+.market-banner {
+  justify-content: flex-start;
+  gap: 0.7em;
+  margin-top: 0.45em;
+  background: #fff3cd;
+}
+.market-banner small {
+  display: block;
+}
+.market-banner .tile.ico {
+  width: 2.4em;
+  height: 2.4em;
+}
+.ware {
+  padding: 0.8em 0.2em;
+  border-bottom: 1px dashed #aa734a85;
+}
+.ware.ordered {
+  background: #f3b75a31;
+}
+.ware-label {
+  display: flex;
+  gap: 0.4em;
+  align-items: center;
+}
+.ware-label .tile.ico {
+  width: 2.2em;
+  height: 2.2em;
+  margin-right: 0.3em;
+}
+.ware-label span {
+  color: #8e3d1e;
+  font-size: 0.85em;
+}
+.ware-label small {
+  margin-left: auto;
+  font-size: 0.92em;
+  font-weight: 600;
+}
+.ware .actions {
+  margin-top: 0.48em;
+}
+.ware .actions button {
+  font-size: 0.9em;
+  padding: 0.56em 0.35em;
+}
+.ware .actions button:last-child {
+  flex: 1.55;
+}
+.new-goods {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6em;
+  margin: 1em 0;
+}
+.new-goods span {
+  display: grid;
+  justify-items: center;
+  gap: 0.2em;
+  padding: 0.75em 0.35em;
+  background: #b96d2020;
+  border: 1px dashed #9a5d2e;
+  border-radius: 5px;
+  font-weight: 700;
+}
+.new-goods .tile.ico {
+  width: 2.8em;
+  height: 2.8em;
+}
+.ware + .note {
+  font-size: 0.85em;
+  margin-top: 0.8em;
+}
+.content .chapter-option button {
+  min-width: 5em;
+}
+.content .tabs button {
+  padding: 0.61em 0.3em;
+  min-width: 0;
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  .inside .goalbar {
+    gap: 0.52em;
+  }
+  .inside .story-toggle {
+    padding-inline: 0.43em;
+  }
+  .content .chapter-card header {
+    gap: 0.55em;
+  }
+  .content .story-slip button {
+    padding: 0.69em 0.6em;
+  }
+  .content .chapter-option small {
+    font-size: 0.84em;
+  }
+  .content .ware .actions {
+    gap: 0.61em;
+  }
+}
+@media (max-width: 355px) and (orientation: portrait) {
+  .inside .goalbar:has(.story-toggle) .mini[data-a='help'] {
+    display: none;
+  }
+  .ware .actions button svg {
+    display: none;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .inside .goalbar:has(.story-toggle) .mini[data-a='help'] {
+    display: none;
+  }
+}

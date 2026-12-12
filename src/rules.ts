@@ -11,9 +11,30 @@ import {
   visitMorning,
   type Street,
 } from './street.ts'
-export const goods = ['罐头', '净水', '零件']
-export const icons = ['food', 'water', 'gear']
-export const weather = ['晴朗', '阵雨', '酷暑', '大雾', '寒潮', '暴雨']
+import * as chapter from './episodes.ts'
+import { drawIndex, extraLetters } from './letters.ts'
+export const goods = [
+  '罐头',
+  '净水',
+  '零件',
+  '面包',
+  '电池',
+  '肥皂',
+  '咖啡',
+  '毛线',
+  '蜡烛',
+  '蜂蜜',
+  '雨伞',
+  '收音机',
+  '茶叶',
+  '胶卷',
+  '八音盒',
+]
+export const unlocks = [1, 4, 10, 21, 42]
+export const shelfTab = (i: number) => (i < 3 ? 0 : i < 9 ? 1 : 2)
+export const unlockDay = (i: number) => unlocks[Math.floor(i / 3)]
+export const icons = ['food', 'water', 'gear', ...goods.slice(3).map((_, i) => 'stock' + i)]
+export const weather = ['晴朗', '阵雨', '酷暑', '大雾', '寒潮', '暴雨', '沙尘', '飘雪']
 export const people = [
   '修表匠老周',
   '快递员小孟',
@@ -23,6 +44,18 @@ export const people = [
   '货车司机严姐',
   '街坊陈姨',
   '邮差小齐',
+  '行商沈墨',
+  '面包师苏酥',
+  '乘务员岚姐',
+  '播音员圆圆',
+  '渔民老洪',
+  '林老师',
+  '裁缝秦姨',
+  '摄影师阿树',
+  '面馆罗师傅',
+  '乐手阿弦',
+  '摆渡人阿澜',
+  '灯匠许伯',
 ]
 export const lines = [
   '钟修好了，街坊们又能准点来啦。',
@@ -33,6 +66,18 @@ export const lines = [
   '桥通车了，我给你捎点东西。',
   '闻见没？巷口又有炊烟了。',
   '有人还在给这条街写信。',
+  '有些东西，得走到桥那头才知道值多少。',
+  '第一炉面包刚出炉，你猜是谁先闻到的？',
+  '我还记得每一站的名字。要听吗？',
+  '今晚九点，记得把收音机拧到最左边。',
+  '别只看鱼篓，我还带回来一兜河风。',
+  '今天让孩子们画家，十张里有七张画了你的店。',
+  '别把旧布扔了，给猫做个垫子多好。',
+  '站在灯下别动。好，这张洗出来送你。',
+  '明天有空来吃面，我给你多卧个蛋。',
+  '找张小板凳，我给橘子唱支歌。',
+  '河对岸的枇杷熟了，下回给你兜两颗。',
+  '我那盏灯骨架结实，最不怕风吹。',
 ]
 export const places = ['旧车站', '屋顶菜园', '水塔', '修车厂']
 export const facilities = [
@@ -60,6 +105,24 @@ export const talents = [
   ['结实背包', '每天多一次探索'],
   ['传家手艺', '每次修理多回 1 点店况'],
   ['邻里互助', '赠送商品时获得 2 个零件'],
+  ['开门红', '每天首笔付费订单多收 4 币'],
+  ['百货行家', '每件日用、珍品多卖 3 币'],
+  ['批发熟客', '每天每种商品首次进货便宜 2 币'],
+  ['熟客捧场', '好感至少 2 的顾客每件多付 2 币'],
+  ['高层货架', '每类商品多上架 2 件'],
+  ['雪中送炭', '店况不高于 3 时每单多收 5 币'],
+  ['稳固地基', '每场暴雨的冲击减少 1 点'],
+  ['保温饭盒', '寒潮或飘雪时少用 1 份罐头'],
+  ['旧料翻新', '每次修理少用 1 枚零件'],
+  ['屋檐集水', '阵雨或暴雨夜额外收集 2 瓶净水'],
+  ['晴日工场', '晴天或酷暑夜额外获得 1 枚零件'],
+  ['立体种植', '建成菜圃后每晚多收 1 份罐头'],
+  ['熟门熟路', '深入探索风险降低 10 个百分点'],
+  ['车站摊位', '每次探索旧车站多赚 6 币'],
+  ['橘子寻宝', '每天喂猫额外带回 1 份随机过夜物资'],
+  ['轮班安排', '每晚总工资减免 2 币，最低为 0'],
+  ['和气生财', '抬价成功也能增加 1 点口碑'],
+  ['顺风车', '去当日指定地点多带回 1 件热销商品'],
 ]
 // Opening each neighbourhood route changes an existing supply or sales rule.
 export const projects = [
@@ -146,17 +209,49 @@ export function rand(s: State, salt: number, limit: number) {
   return ((v ^ (v >>> 16)) >>> 0) % limit
 }
 export const perk = (s: State, n: number) => Number(s.perks.includes(n))
-export const sky = (s: State) => (s.day === 1 ? 0 : s.day % 7 === 0 ? 5 : rand(s, 4, 5))
-export const energy = (s: State) => 2 + Number(s.hired[1]) + perk(s, 9)
-export const capacity = (s: State) => 3 + s.levels[3]
+export function sky(s: State) {
+  if (s.day === 1) return 0
+  if (s.day % 7 === 0) return 5
+  if (chapter.legacyDay(s) || s.day <= 7) return rand(s, 4, 5)
+  const w = rand(s, 4, 7)
+  return w >= 5 ? w + 1 : w
+}
+export const forecast = [
+  '晴天适合出门。',
+  '屋顶菜园多收 1 份，今晚多用 1 枚零件。',
+  '今晚多用 1 瓶净水。',
+  '深入探索风险增加 20 个百分点。',
+  '今晚多用 1 份罐头和 1 枚零件。',
+  '今晚多用 3 枚零件，注意暴雨冲击。',
+  '今晚多用 1 瓶净水，深入探索风险增加 10 个百分点。',
+  '今晚多用 1 份罐头，咖啡和毛线每件多卖 4 币。',
+]
+export const repairCost = (s: State) => 2 - perk(s, 20)
+export const unlocked = (s: State) =>
+  chapter.legacyDay(s) ? 3 : unlocks.filter((n) => s.day >= n).length * 3
+export const quota = (i: number) => (i < 3 ? 3 : 2)
+export function featured(s: State) {
+  const n = s.bag.length - 3
+  if (n <= 0) return undefined
+  // Rotate the featured supply every day, including the first day of each new tier.
+  const batch = n / 3
+  const first = unlocks[batch]
+  const item = 3 + (s.day === first ? n - 3 + rand(s, 703, 3) : (s.day - first + (s.seed >>> 0)) % n)
+  const place = [1, 3, 2, 0, 1, 3, 1, 2, 3, 1, 0, 0][item - 3]
+  return { item, place, qty: 1 + perk(s, 29) }
+}
+export const energy = (s: State) =>
+  2 + Number(s.hired[1]) + perk(s, 9) + Number(chapter.routeBonus(s, 'bus'))
+export const capacity = (s: State) => 3 + s.levels[3] + 2 * perk(s, 16)
 export const count = (s: State, i: number) => s.bag[i] + s.shelf[i]
-export const fees = (s: State) => s.hired.reduce((a, h, i) => a + (h ? [4, 6, 3][i] : 0), 0)
+export const fees = (s: State) =>
+  Math.max(0, s.hired.reduce((a, h, i) => a + (h ? [4, 6, 3][i] : 0), 0) - 2 * perk(s, 27))
 export const need = (s: State) => {
   const w = sky(s),
     tier = Math.min(3, Math.floor(s.day / 14))
   return [
-    1 + Number(w === 4) + tier,
-    Math.max(0, 1 + Number(w === 2) + tier - perk(s, 6)),
+    1 + Number(w === 4 || w === 7) * (1 - perk(s, 19)) + tier,
+    Math.max(0, 1 + Number(w === 2 || w === 6) + tier - perk(s, 6)),
     Math.max(0, (w === 5 ? 3 : w === 4 || w === 1 ? 1 : 0) + tier - perk(s, 2)),
   ]
 }
@@ -166,12 +261,17 @@ export const threat = (s: State) =>
     (sky(s) === 5 ? 2 + Math.floor(Math.min(s.day, 100) / 28) : 0) -
       s.levels[4] -
       3 * Number(s.district >= 6) -
-      awning(s),
+      awning(s) -
+      chapter.stormGuard(s) -
+      perk(s, 18),
   )
 export const shortage = (s: State) => need(s).reduce((a, n, i) => a + Math.max(0, n - count(s, i)), 0)
 export const damage = (s: State) => shortage(s) + threat(s) + Number(s.cash < fees(s))
+const basePrices = [6, 5, 7, 6, 8, 5, 9, 7, 5, 11, 12, 17, 14, 15, 23]
+const wholesale = (s: State, i: number) =>
+  basePrices[i] + rand(s, i + 91, 3) + Number(i < 3 && need(s)[i] > 1)
 export const buyPrice = (s: State, i: number) =>
-  [6, 5, 7][i] + rand(s, i + 91, 3) + Number(need(s)[i] > 1) - perk(s, 7)
+  wholesale(s, i) - perk(s, 7) - 2 * perk(s, 14) * Number(s.stock[i] === quota(i))
 export const buildCost = (s: State, i: number) => {
   const level = s.levels[i],
     beacon = i === 4
@@ -182,25 +282,47 @@ export const buildCost = (s: State, i: number) => {
     max: beacon ? 3 : 2,
   }
 }
+function visitor(s: State, t: number) {
+  if (atCounter(s)) return chapter.guest(s)?.who ?? 0
+  if (chapter.legacyDay(s)) {
+    const candidate = rand(s, t, 8)
+    return candidate === 0 && reserved(s) ? 1 + rand(s, t + 5, 7) : candidate
+  }
+  const away = chapter.reservedGuests(s)
+  if (reserved(s)) away.add(0)
+  const list = people
+    .map((_, i) => i)
+    .filter((i) => !away.has(i))
+    .sort((a, b) => rand(s, 511 + a, 999999) - rand(s, 511 + b, 999999))
+  return list[s.step % list.length]
+}
 export const offer = (s: State) => {
-  const t = s.step * 13 + 200,
-    candidate = rand(s, t, people.length)
-  const who = atCounter(s)
-    ? 0
-    : candidate === 0 && reserved(s)
-      ? 1 + rand(s, t + 5, people.length - 1)
-      : candidate
-  const item = s.day === 1 && s.step < 2 ? s.step : rand(s, t + 1, 3)
+  const t = s.step * 13 + 200
+  const who = visitor(s, t)
+  const special = featured(s)
+  const item =
+    special && s.step === 1
+      ? special.item
+      : special && s.step >= 3 && s.step % 3 === 0
+        ? 3 + rand(s, t + 1, s.bag.length - 3)
+        : s.day === 1 && s.step < 2
+          ? s.step
+          : rand(s, t + 1, 3)
   const qty = s.day > 2 && rand(s, t + 2, 100) < Math.min(65, 20 + s.day * 2) ? 2 : 1
   const price =
-    (buyPrice(s, item) +
-      perk(s, 7) +
+    (wholesale(s, item) +
+      Number(special?.item === item) * 3 +
+      Number(sky(s) === 7 && (item === 6 || item === 7)) * 4 +
+      Number(item >= 3) * 3 * perk(s, 13) +
+      Number(favor(s, who) >= 6) * 2 * perk(s, 15) +
       2 +
       s.levels[3] +
       2 * perk(s, 0) +
       Number(s.rep >= 15) +
       3 * Number(s.district >= 5)) *
-    qty
+      qty +
+    Number(!s.sold) * 4 * perk(s, 12) +
+    Number(s.hp <= 3) * 5 * perk(s, 17)
   const odds = Math.min(
     95,
     40 + rand(s, t + 3, 5) * 10 + 25 * Number(s.hired[2]) + 15 * perk(s, 8) + favor(s, who),
@@ -215,13 +337,24 @@ export const trip = (s: State, i: number) => {
     perk(s, 1) +
     Number(i === 1 && sky(s) === 1) +
     (i === 2 ? extraWater(s) : 0) +
+    Number(i === 3 && chapter.isDone(s, 'coat')) +
     2 * Number(i > 0 && s.district >= [0, 3, 2, 4][i])
-  const risk = 20 + rand(s, i + 63, 4) * 10 + Number(sky(s) === 3) * 20
+  const risk = Math.max(
+    0,
+    20 +
+      rand(s, i + 63, 4) * 10 +
+      Number(sky(s) === 3) * 20 +
+      Number(sky(s) === 6) * 10 -
+      10 * Number(chapter.isDone(s, 'merchant')) -
+      10 * perk(s, 24),
+  )
+  const special = featured(s)
   return {
     item,
     amount,
     risk,
-    cash: i === 0 ? (s.district ? 13 : 5) : 0,
+    bonusGoods: special?.place === i ? special : undefined,
+    cash: i === 0 ? (s.district ? 13 : 5) + 6 * perk(s, 25) + 3 * Number(chapter.isDone(s, 'mail')) : 0,
     bad: rand(s, i + 72, 100) < risk,
     bonus: i === 0 ? 10 : 2,
   }
@@ -236,9 +369,20 @@ export const events = [
   ['倔强的花匠', '阿禾想救下屋顶那一排小苗。', '净水 −2，罐头 +4，口碑 +2', 1, 2, 0, 4, 2],
   ['修屋顶', '鲁叔愿意替你修好漏水的屋顶。', '钱币 −8，店况 +3', 3, 8, 4, 3, 0],
 ] as const
-export const story = (s: State) => events[s.day === 1 ? 0 : rand(s, 131, events.length)]
+export const allLetters = [...events, ...extraLetters]
+export const story = (s: State) =>
+  chapter.legacyDay(s)
+    ? events[s.day === 1 ? 0 : rand(s, 131, events.length)]
+    : allLetters[drawIndex(s, allLetters.length)]
+export const storyPerkLimit = 15
+export function nextPerkDay(s: State) {
+  if (s.street?.book && s.perks.length >= storyPerkLimit) return undefined
+  const gap = s.street?.book && s.day >= 18 ? 9 : 3
+  return gap * (1 + Math.floor(s.day / gap))
+}
 export const options = (s: State) =>
   talents
+    .slice(0, chapter.legacyDay(s) || s.day < 6 ? 12 : 30)
     .map((_, i) => i)
     .filter((i) => !s.perks.includes(i))
     .sort((a, b) => rand(s, a + 101, 1000) - rand(s, b + 101, 1000))
@@ -282,29 +426,55 @@ function use(s: State, i: number, n: number) {
   s.shelf[i] -= n - from
 }
 function fill(s: State) {
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < s.bag.length; i++) {
     const n = Math.min(s.bag[i], capacity(s) - s.shelf[i])
     s.bag[i] -= n
     s.shelf[i] += n
   }
 }
 function morning(s: State) {
+  const perkDay = nextPerkDay(s)
+  const book = s.street?.book
+  if (
+    book &&
+    !chapter.legacyDay(s) &&
+    !hasLetter(s) &&
+    !chapter.invitation(s) &&
+    s.street?.clock?.day !== s.day &&
+    !Object.values(book.records).some((r) => r.day === s.day)
+  )
+    book.draws++
   s.day++
   visitMorning(s)
+  const gifts = chapter.morningGifts(s)
+  if (gifts.length) s.report += ' ' + gifts.join('。') + '。'
   s.income = s.sold = s.step = 0
   s.eventDone = s.cat = false
   s.visited = []
   s.energy = energy(s)
-  s.stock = [3, 3, 3]
-  s.total = 4 + s.levels[3] + perk(s, 5) + Number(s.day >= 5) + Number(s.day >= 12)
-  s.mode = s.day % 3 === 0 && options(s).length ? 'perk' : 'open'
+  const stockSize = unlocked(s)
+  if (s.bag.length < stockSize) {
+    s.report += ' 新到货 · ' + goods.slice(s.bag.length, stockSize).join('、') + '。'
+    while (s.bag.length < stockSize) {
+      s.bag.push(0)
+      s.shelf.push(0)
+    }
+  }
+  s.stock = s.bag.map((_, i) => quota(i))
+  s.total =
+    4 + s.levels[3] + perk(s, 5) + Number(s.day >= 5) + Number(s.day >= 12) + chapter.extraCustomer(s)
+  s.mode = s.day === perkDay && options(s).length ? 'perk' : 'open'
   if (s.hired[0]) fill(s)
 }
 function night(s: State) {
   const loss = damage(s),
     broke = s.cash < fees(s),
     w = sky(s)
-  const products = [s.levels[1], s.levels[0] + Number(s.levels[0] > 0 && (w === 1 || w === 5)), s.levels[2]]
+  const products = [
+    s.levels[1] + Number(s.levels[1] > 0) * perk(s, 23),
+    s.levels[0] + Number(w === 1 || w === 5) * (Number(s.levels[0] > 0) + 2 * perk(s, 21)),
+    s.levels[2] + Number(w === 0 || w === 2) * perk(s, 22),
+  ]
   need(s).forEach((n, i) => {
     use(s, i, Math.min(n, count(s, i)))
     s.bag[i] += products[i]
@@ -312,7 +482,7 @@ function night(s: State) {
   s.hp = Math.max(0, s.hp - loss)
   s.cash = Math.max(0, s.cash - fees(s))
   if (broke) s.hired.fill(false)
-  s.report = `第 ${s.day} 天 · 成交 ${s.sold} 单，收入 ${s.income} 币。${loss ? '店况 −' + loss + '。' : '平安过夜。'}${broke ? '欠薪，伙计离开了。' : ''}${products.some(Boolean) ? '设施产出 ' + products.join(' / ') + '（食・水・件）。' : ''}`
+  s.report = `第 ${s.day} 天 · 成交 ${s.sold} 单，收入 ${s.income} 币。${loss ? '店况 −' + loss + '。' : '平安过夜。'}${broke ? '欠薪，伙计离开了。' : ''}${products.some(Boolean) ? '夜间产出 ' + products.join(' / ') + '（食・水・件）。' : ''}`
   if (!s.hp) {
     s.mode = 'lost'
     return
@@ -330,7 +500,7 @@ export function apply(prev: State, a: Action): State | null {
     i = a.i ?? -1,
     j = a.j ?? -1
   if (!Number.isInteger(i) || !Number.isInteger(j)) return null
-  const good = i >= 0 && i < 3,
+  const good = i >= 0 && i < s.bag.length && i < goods.length,
     building = i >= 0 && i < 5
   let msg = ''
   if (s.mode === 'perk') {
@@ -389,8 +559,8 @@ export function apply(prev: State, a: Action): State | null {
             s.income += pay
             s.sales++
             s.sold++
-            if (!i) s.rep++
-            msg = `售出 ${goods[item]} × ${qty}，钱币 +${pay}${!i ? '，口碑 +1' : ''}`
+            if (!i || perk(s, 28)) s.rep++
+            msg = `售出 ${goods[item]} × ${qty}，钱币 +${pay}${!i || perk(s, 28) ? '，口碑 +1' : ''}`
           }
         }
         const kind =
@@ -420,7 +590,26 @@ export function apply(prev: State, a: Action): State | null {
           n +
           (!i ? '，钱币 +' + (t.cash + extra) : '') +
           (loss ? '，风雨损坏店面，店况 −1' : '')
+        if (t.bonusGoods) {
+          s.bag[t.bonusGoods.item] += t.bonusGoods.qty
+          msg += '，' + goods[t.bonusGoods.item] + ' +' + t.bonusGoods.qty
+        }
+        msg += chapter.taskVisit(s, i)
         if (!s.hp) s.mode = 'lost'
+        break
+      }
+      case 'chapter': {
+        const p = chapter.invitation(s)
+        if (!p || j !== s.day || !chapter.accept(s, p, i, (id, n) => use(s, id, n))) return null
+        remember(s, p.who, 'errand', 0, 0, i === 0 ? 2 : i === 1 ? 1 : 0)
+        msg =
+          p.title +
+          ' · ' +
+          p.choices[i].label +
+          '。' +
+          (i === 0 && !chapter.record(s, p.id)!.found
+            ? '明晚收摊前去' + places[p.place]
+            : '第 ' + (s.day + 2) + ' 天回访')
         break
       }
       case 'reply': {
@@ -436,7 +625,7 @@ export function apply(prev: State, a: Action): State | null {
         break
       }
       case 'event': {
-        if (s.eventDone || hasLetter(s)) return null
+        if (s.eventDone || hasLetter(s) || chapter.invitation(s)) return null
         const [, , result, from, cost, to, gain, rep] = story(s)
         if (from === 3 ? s.cash < cost : count(s, from) < cost) return null
         if (from === 3) s.cash -= cost
@@ -469,12 +658,17 @@ export function apply(prev: State, a: Action): State | null {
         if (s.cat || !count(s, 0)) return null
         use(s, 0, 1)
         s.cat = true
-        s.rep += 2 + perk(s, 3)
-        msg = '橘子蹭了蹭你，口碑 +' + (2 + perk(s, 3))
+        s.rep += 2 + perk(s, 3) + Number(chapter.isDone(s, 'kitten'))
+        msg = '橘子蹭了蹭你，口碑 +' + (2 + perk(s, 3) + Number(chapter.isDone(s, 'kitten')))
+        if (perk(s, 26)) {
+          const find = rand(s, 732, 3)
+          s.bag[find]++
+          msg += '，' + goods[find] + ' +1'
+        }
         break
       case 'fix':
-        if (s.hp >= 6 || count(s, 2) < 2) return null
-        use(s, 2, 2)
+        if (s.hp >= 6 || count(s, 2) < repairCost(s)) return null
+        use(s, 2, repairCost(s))
         s.hp = Math.min(6, s.hp + 2 + perk(s, 10))
         msg = '修好了店面，店况 ' + s.hp + '/6'
         break
@@ -497,7 +691,7 @@ export function apply(prev: State, a: Action): State | null {
         break
       }
       case 'hire':
-        if (!good || s.hired[i] || s.cash < 12 || s.rep < 5) return null
+        if (i < 0 || i >= crew.length || s.hired[i] || s.cash < 12 || s.rep < 5) return null
         s.cash -= 12
         s.hired[i] = true
         if (!i) fill(s)
@@ -505,7 +699,7 @@ export function apply(prev: State, a: Action): State | null {
         msg = crew[i][0] + '加入了小卖部'
         break
       case 'fire':
-        if (!good || !s.hired[i]) return null
+        if (i < 0 || i >= crew.length || !s.hired[i]) return null
         s.hired[i] = false
         if (i === 1) s.energy = Math.max(0, energy(s) - s.visited.length)
         msg = '与' + crew[i][0] + '道别了'

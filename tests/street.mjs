@@ -9,7 +9,7 @@ const b = await chromium.launch(),
 const find = (p, a, scope = '#panels') => p.locator(scope + ' [data-a="' + a + '"]').first()
 const click = (p, a, scope) => find(p, a, scope).click()
 const hud = (p, a) => click(p, a, '#hud')
-const state = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('dhs1:auto')))
+const state = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('dhs3:auto')))
 const snap = async (p, name) => {
   await p.waitForTimeout(240)
   assert(await p.locator('.content').evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
@@ -87,6 +87,18 @@ try {
   }
   await endDay(a)
   for (const u of [a, g]) await click(u, 'close')
+  // The host accepts the request, the guest completes the trip.
+  await click(a, 'event', '#marks')
+  await click(a, 'chapter:0')
+  await g.locator('#hud .story-toggle').filter({ hasText: '差事 1' }).waitFor()
+  await hud(g, 'chapters')
+  await click(g, 'visit:1')
+  await click(g, 'trip:0')
+  await a.locator('#hud .story-toggle').filter({ hasText: '故事' }).waitFor()
+  await hud(g, 'map')
+  await hud(g, 'visit:2')
+  await click(g, 'trip:0')
+  await a.waitForFunction(() => Number(document.querySelectorAll('.stats b')[2].textContent) >= 3)
   await endDay(a)
   await a.locator('[data-a^="perk:"]').first().click()
   for (const u of [a, g]) {
@@ -100,8 +112,21 @@ try {
   await click(g, 'join')
   await find(g, 'copy').waitFor()
   assert.equal(await g.locator('.stats b').first().textContent(), '30')
-  assert.deepEqual(errors, [])
   console.log('Two connected browsers saw the same reply, day 3 visit and one payment after rejoining')
+  for (const u of [a, g]) await click(u, 'close')
+  await endDay(a)
+  for (const u of [a, g]) {
+    await u.locator('#panels').getByText('阿禾回来了').first().waitFor()
+    await click(u, 'close')
+    await hud(u, 'deal')
+    assert.match(await u.locator('.quote').textContent(), /七粒/)
+  }
+  assert.equal(
+    await a.locator('.stats b').nth(1).textContent(),
+    await g.locator('.stats b').nth(1).textContent(),
+  )
+  assert.deepEqual(errors, [])
+  console.log('Shared garden errand and day 4 return after guest reconnect OK')
 } finally {
   await b.close()
 }

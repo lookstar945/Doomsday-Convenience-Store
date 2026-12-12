@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import { art, assignFrames, pictures, room, shopkeepers, customer, staff, outfits } from './art'
 import { Decor } from './decor'
+import { isDone } from './episodes'
 import { offer, sky, type State } from './rules'
 export type XY = { x: number; y: number }
 export type Peer = XY & { id: number; name: string }
@@ -74,7 +75,7 @@ export class Shop extends Phaser.Scene {
         npc = this.actors.get(10)?.sprite
       const hit = (o?: Phaser.GameObjects.Image) => o && o.getBounds().contains(x, y)
       if (hit(npc)) return this.tap('deal')
-      if (hit(cat)) return this.tap('cat')
+      if (hit(cat) || hit(this.actors.get(13)?.sprite)) return this.tap('cat')
       for (const id of [21, 22, 23]) if (hit(this.actors.get(id)?.sprite)) return this.tap('crew')
       const use = this.decor.hit(x, y)
       if (use) return this.tap(use)
@@ -101,11 +102,11 @@ export class Shop extends Phaser.Scene {
     }
   }
   actor(id: number, look: number, p: XY) {
-    const key = look < 0 ? 'orange' : outfits[Math.floor(look / 3)]
+    const key = look < 0 ? (look === -2 ? 'kitten' : 'orange') : outfits[Math.floor(look / 3)]
     const sprite = this.add.image(p.x, p.y, key, 'f' + (look < 0 ? 4 : (look % 3) * 6)).setOrigin(0.5, 1)
     const base = this.add
       .image(p.x, p.y - 5, 'contact')
-      .setDisplaySize(id === 11 ? 100 : 136, id === 11 ? 30 : 43)
+      .setDisplaySize(look < 0 ? (id === 11 ? 100 : 75) : 136, look < 0 ? 30 : 43)
     const a: Walker = { sprite, base, goal: p, look, face: false, carryUntil: 0, restUntil: 0 }
     this.actors.set(id, a)
     return a
@@ -115,7 +116,10 @@ export class Shop extends Phaser.Scene {
       now = this.time.now
     if (['stock', 'take', 'buy'].includes(type)) this.decor.fridgeAt = now
     if (
-      (served || ['buy', 'stock', 'take', 'trip', 'build', 'event', 'reply', 'district'].includes(type)) &&
+      (served ||
+        ['buy', 'stock', 'take', 'trip', 'build', 'event', 'reply', 'chapter', 'district'].includes(
+          type,
+        )) &&
       player
     ) {
       player.carryUntil = now + 980
@@ -180,6 +184,8 @@ export class Shop extends Phaser.Scene {
         if (!yes) this.remove(i + 21)
       })
       if (!this.actors.has(11)) this.actor(11, -1, { x: 721, y: 626 })
+      if (isDone(s, 'kitten') && !this.actors.has(13)) this.actor(13, -2, { x: 846, y: 639 })
+      if (!isDone(s, 'kitten')) this.remove(13)
       const key = [s.seed, s.day, s.step].join('/')
       if (this.seedKey !== key) {
         this.seedKey = key
@@ -299,12 +305,15 @@ export class Shop extends Phaser.Scene {
           if (this.catPose !== 6) cat.goal = floor(655 + Math.random() * 305, 566 + Math.random() * 85)
         }
       }
+      const kitten = this.actors.get(13)
+      if (kitten && Math.hypot(kitten.sprite.x - cat.sprite.x, kitten.sprite.y - cat.sprite.y) > 122)
+        kitten.goal = floor(cat.sprite.x + (cat.sprite.x < 805 ? 77 : -77), cat.sprite.y + 16)
       for (const [id, a] of this.actors) {
         const im = a.sprite,
           dx = a.goal.x - im.x,
           dy = a.goal.y - im.y,
           len = Math.hypot(dx, dy)
-        const isCat = id === 11,
+        const isCat = id === 11 || id === 13,
           holding = t < a.carryUntil
         const moving = len > 1 && t >= a.restUntil
         const travel = moving
@@ -329,7 +338,11 @@ export class Shop extends Phaser.Scene {
         }
         let frame = 0
         if (isCat) {
-          frame = moving ? (Math.floor(t / 115) % 4) + (a.face ? 8 : 0) : this.catPose
+          frame = moving
+            ? (Math.floor(t / 115) % 4) + (a.face ? 8 : 0)
+            : id === 13
+              ? [4, 5, 7, 4][Math.floor(t / 4100) % 4]
+              : this.catPose
         } else {
           const stocking = id === 21 && Math.sin(t / 1800) > 0.55
           const gait = Math.floor(t / 114) % 4
@@ -339,7 +352,11 @@ export class Shop extends Phaser.Scene {
         }
         const name = 'f' + frame
         if (im.frame.name !== name) im.setFrame(name)
-        const size = isCat ? 0.31 : (id < 4 ? 170 : id >= 21 ? 147 : 157) / im.frame.height
+        const size = isCat
+          ? id === 13
+            ? 0.215
+            : 0.31
+          : (id < 4 ? 170 : id >= 21 ? 147 : 157) / im.frame.height
         // Anchor each stance at the boot soles. Shift the balancing point for a carried parcel.
         const reach = holding && !isCat ? (im.flipX ? 0.6 : 0.4) : 0.5
         const rise = moving ? Math.abs(Math.sin((t * Math.PI) / 228)) * 3 : Math.sin(t / 450 + id) * 1
@@ -378,7 +395,7 @@ export class Shop extends Phaser.Scene {
             if (mark.style.top !== py) mark.style.top = py
           }
         }
-        if (id === 11 && s!.cat) {
+        if (isCat && s!.cat) {
           fx.fillStyle(0xef5338, 1)
           const y = im.y - im.displayHeight - 13 + Math.sin(t / 300) * 4
           fx.fillRect(im.x - 6, y, 5, 5)
@@ -396,6 +413,21 @@ export class Shop extends Phaser.Scene {
           x = (i * 617 - y * 0.21 + 1600) % 1600
         if (!inShop || y > 790 - Math.abs(x - 800) * 0.41 || y < Math.abs(x - 800) * 0.31 - 10)
           fx.lineBetween(x, y, x - 3, y + 13 + (i % 9))
+      }
+    }
+    if (inShop && sky(s!) >= 6) {
+      const snow = sky(s!) === 7
+      for (let i = 0; i < 130; i++) {
+        const y = snow
+          ? (i * 93 + t * (0.034 + (i % 4) * 0.009)) % 910
+          : (i * 247 + 9 * Math.sin(t / 460 + i)) % 900
+        const x = snow
+          ? (i * 571 + 23 * Math.cos(i + t / 1050) + 1600) % 1600
+          : (i * 419 + t * (0.23 + (i % 3) * 0.07)) % 1600
+        if (y > 790 - Math.abs(x - 800) * 0.41 || y < Math.abs(x - 800) * 0.31 - 10) {
+          if (snow) fx.fillStyle(0xe0f6ff, 0.65).fillCircle(x, y, 1 + (i % 3))
+          else fx.lineStyle(2, 0xeed5a0, 0.38).lineBetween(x, y, x + 11 + (i % 22), y + 1)
+        }
       }
     }
     for (let i = 0; i < 42; i++) {

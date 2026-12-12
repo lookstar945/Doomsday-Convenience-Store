@@ -3,7 +3,7 @@ import './storefront.css'
 import { atCounter, startStreet } from './street'
 import { art, installArt, rank, rankNames } from './art'
 import { Shop, startEngine, spawn } from './world'
-import { fresh, apply, offer, need, count, type State, type Action } from './rules'
+import { fresh, apply, offer, need, count, shelfTab, type State, type Action } from './rules'
 import { type View, modal, marks, hud, title, mapView, btn } from './ui'
 import { enable, play, mute } from './sound'
 
@@ -11,9 +11,19 @@ installArt()
 const el = (id: string) => document.getElementById(id)!
 const scene = new Shop()
 el('game').style.setProperty('--street', 'url("' + art('title') + '")')
+// Chromium may let unrelated file URLs share one storage area. The original
+// offline build must never receive a save with the longer story inventory.
+const storyFile = import.meta.env.MODE === 'stories' && location.protocol === 'file:'
+const prefix = storyFile ? 'dhs3:' : 'dhs1:'
 const store = (key: string) => {
   try {
-    return localStorage.getItem('dhs1:' + key) || ''
+    const own = localStorage.getItem(prefix + key)
+    if (own !== null) return own
+    if (storyFile && (key === 'auto' || key === 'manual')) {
+      const old = localStorage.getItem('dhs1:' + key)
+      if (old && JSON.parse(old)?.street) return old
+    }
+    return ''
   } catch {
     return ''
   }
@@ -48,7 +58,7 @@ const v: View = {
 }
 function write(key: string, data: string) {
   try {
-    localStorage.setItem('dhs1:' + key, data)
+    localStorage.setItem(prefix + key, data)
   } catch {
     v.storage = false
     notify('存档不可用，请检查浏览器权限。')
@@ -134,7 +144,7 @@ function changed(next: State, type: string, mine: boolean, by = v.id) {
     v.modal = next.mode === 'open' ? 'report' : ''
   } else if (
     (type === 'deal' && (mine || v.modal === 'deal')) ||
-    (mine && ['cat', 'trip', 'event', 'reply', 'place'].includes(type)) ||
+    (mine && ['cat', 'trip', 'event', 'reply', 'chapter', 'place'].includes(type)) ||
     (!mine &&
       ((v.modal === 'event' && next.eventDone) || (v.modal === 'visit' && next.visited.includes(v.where))))
   ) {
@@ -357,6 +367,10 @@ function act(cmd: string) {
     operate('place', v.placing, i)
     return
   }
+  if (type === 'chapters' && v.s?.street?.book) {
+    open('journal', 4)
+    return
+  }
   if (type === 'beacon') {
     open('build', 1)
     return
@@ -370,7 +384,13 @@ function act(cmd: string) {
     operate(
       type,
       val === undefined ? undefined : type === 'trip' ? v.where : i,
-      type === 'trip' ? i : type === 'deal' ? v.s?.step : type === 'reply' ? v.s?.day : undefined,
+      type === 'trip'
+        ? i
+        : type === 'deal'
+          ? v.s?.step
+          : ['reply', 'chapter'].includes(type)
+            ? v.s?.day
+            : undefined,
     )
     return
   }
@@ -383,7 +403,7 @@ function act(cmd: string) {
     if (s.shelf[o.item] < o.qty) {
       if (s.bag[o.item]) operate('stock', o.item)
       else open('deal')
-    } else if (count(s, o.item) - o.qty < need(s)[o.item]) open('deal')
+    } else if (count(s, o.item) - o.qty < (need(s)[o.item] ?? 0)) open('deal')
     else operate('deal', 0, s.step)
     return
   }
@@ -393,7 +413,7 @@ function act(cmd: string) {
   }
   if (type === 'deal') scene.go(904, 559)
   if (type === 'build') scene.go(1110, 468)
-  open(type)
+  open(type, type === 'stock' && v.s?.street && v.s.step < v.s.total ? shelfTab(offer(v.s).item) : 0)
 }
 document.addEventListener('click', (e) => {
   const t = e.target as HTMLElement,

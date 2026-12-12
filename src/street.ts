@@ -1,17 +1,23 @@
 import type { State } from './rules'
+import { episodes, guest, invitation, type ChapterLog } from './episodes.ts'
 
-type Encounter = 'sale' | 'bargain' | 'gift' | 'tooDear' | 'pass' | 'water'
+type Encounter = 'sale' | 'bargain' | 'gift' | 'tooDear' | 'pass' | 'water' | 'errand'
 type Memory = { trust: number; day: number; kind: Encounter; item: number; qty: number }
 export type Street = {
   firstLetter: number
   neighbors: Record<number, Memory>
   clock?: { day: number; choice: number }
+  book?: ChapterLog
 }
 
 // Only the story preview opts in. Keep the original save and its current order intact.
 export function startStreet(s: State): State {
-  if (s.street) return s
-  return { ...s, street: { firstLetter: s.day + Number(s.rev > 0 || s.eventDone), neighbors: {} } }
+  if (s.street?.book) return s
+  const oldDay = s.rev || s.street ? s.day : 0
+  const street = s.street ?? { firstLetter: oldDay ? oldDay + 1 : 1, neighbors: {} }
+  // Reserve Zhou's weekday when a classic save is opened midweek.
+  const start = street.firstLetter + 7 * Math.max(0, Math.ceil((oldDay - street.firstLetter) / 7))
+  return { ...s, street: { ...street, book: { oldDay, start, draws: 0, records: {} } } }
 }
 
 export const trust = (s: State, who: number) => s.street?.neighbors[who]?.trust ?? 0
@@ -36,6 +42,7 @@ export function recollection(s: State, who: number, goods: string[]) {
     gift: '收下了你送的' + name + ' ×' + last.qty,
     tooDear: '嫌' + name + '太贵，空手而归',
     pass: '你婉拒了这笔' + name + '订单',
+    errand: '回信 · ' + (episodes.find((p) => p.who === who)?.title || '街坊来信'),
     water: '钟楼借水 · ' + (replies[s.street?.clock?.choice ?? 0]?.label ?? ''),
   }
   return '第 ' + last.day + ' 天 · ' + detail[last.kind]
@@ -85,7 +92,7 @@ export const hasLetter = (s: State) =>
   !s.eventDone &&
   s.day >= s.street.firstLetter &&
   (s.day - s.street.firstLetter) % 7 === 0
-export const letterTitle = (s: State) => (hasLetter(s) ? '老周借水' : '街坊来信')
+export const letterTitle = (s: State) => (hasLetter(s) ? '老周借水' : (invitation(s)?.title ?? '街坊来信'))
 export function returnDay(s: State) {
   const story = s.street?.clock
   return story ? story.day + 2 : undefined
@@ -94,7 +101,7 @@ export function visit(s: State) {
   const story = s.street?.clock
   return story && s.day === returnDay(s) ? replies[story.choice] : undefined
 }
-export const atCounter = (s: State) => s.step === 0 && !!visit(s)
+export const atCounter = (s: State) => s.step === 0 && !!(visit(s) || guest(s))
 // Keep Zhou away from ordinary orders during his trip, even if the player closes
 // the letter or changes inventory before responding. Leave the other orders unchanged.
 export function reserved(s: State) {

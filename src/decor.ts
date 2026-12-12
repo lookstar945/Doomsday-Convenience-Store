@@ -71,7 +71,9 @@ export class Decor {
     this.lamps.push(obj)
   }
   private prop(index: number, x: number, y: number, h: number, key: string, depth = y) {
-    const obj = this.scene.add.image(x, y, 'objects', 'f' + index).setOrigin(0.5, 1)
+    const obj = this.scene.add
+      .image(x, y, index >= 12 ? 'stock' : 'objects', 'f' + (index >= 12 ? index - 12 : index))
+      .setOrigin(0.5, 1)
     obj
       .setScale(h / obj.frame.height)
       .setDepth(depth)
@@ -108,7 +110,7 @@ export class Decor {
     // The front display holds the exact shelf inventory, back wall the bulk reserves.
     this.prop(5, 519, 588, 164, 'stock', 550)
     const heights = [37, 52, 33]
-    s.shelf.forEach((n, i) => {
+    s.shelf.slice(0, 3).forEach((n, i) => {
       for (let k = n - 1; k >= 0; k--) {
         const u = k % 3,
           v = Math.floor(k / 3)
@@ -117,6 +119,12 @@ export class Decor {
         this.prop(i + 8, x, y, heights[i], 'stock', 551 + y / 100)
       }
     })
+    // Rotate the extra display stock without overlapping the staple inventory.
+    s.shelf
+      .map((n, i) => ({ n, i }))
+      .filter((a) => a.i >= 3 && a.n > 0)
+      .slice(0, 3)
+      .forEach(({ i }, slot) => this.prop(12 + i - 3, 506 + slot * 49, 441 + slot * 19, 36, 'stock', 550.2))
     if (level < 3) {
       for (let i = 0; i < 3; i++)
         for (let k = 0; k < Math.min(4, s.bag[i]); k++) {

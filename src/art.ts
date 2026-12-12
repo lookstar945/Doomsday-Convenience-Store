@@ -28,10 +28,19 @@ export const thresholds = [0, 1, 4, 8, 13]
 export const points = (s: State) => s.levels.reduce((a, b) => a + b, s.district)
 export const rank = (s: State) => thresholds.filter((n) => points(s) >= n).length
 export const room = (s: State) => (rank(s) === 5 ? 'market' : rank(s) >= 3 ? 'shop' : 'early')
-export const outfits: Sheet[] = ['staff', 'neighbors', 'locals', 'friends']
+export const outfits: Sheet[] = [
+  'staff',
+  'neighbors',
+  'locals',
+  'friends',
+  'traders',
+  'radio',
+  'craft',
+  'nightshift',
+]
 export const staff = [1, 2, 11]
 export const shopkeepers = [0, 1, 2, 11]
-export const customer = (who: number) => who + 3
+export const customer = (who: number) => who + (who >= 8 ? 4 : 3)
 export function assignFrames(scene: Phaser.Scene) {
   for (const [name, sheet] of Object.entries(atlas)) {
     const texture = scene.textures.get(name)
@@ -65,8 +74,8 @@ function stamp(name: Sheet, i: number, cls: string, head = false) {
   return `<i class="${cls} tile" aria-hidden="true"><i style="${style}"></i></i>`
 }
 export function portrait(look: number, head = true) {
-  return look === -1
-    ? stamp('orange', 4, 'portrait')
+  return look < 0
+    ? stamp(look === -2 ? 'kitten' : 'orange', 4, 'portrait')
     : stamp(outfits[Math.floor(look / 3)], (look % 3) * 6, 'portrait', head)
 }
 export function symbol(k: string) {
@@ -74,6 +83,7 @@ export function symbol(k: string) {
   if (i >= 0) return stamp('items', i, 'ico')
   const item = ['food', 'water', 'gear', 'bag'].indexOf(k)
   if (item >= 0) return stamp('objects', item + 8, 'ico')
+  if (k.startsWith('stock')) return stamp('stock', Number(k.slice(5)), 'ico')
   if (k.startsWith('prop')) return stamp('objects', Number(k.slice(4)), 'ico facility')
   return ''
 }
