@@ -266,7 +266,7 @@ export function panel(v: View) {
   const page =
     v.tab === 1 ? orders(s, host) : v.tab === 2 ? market(s) : v.tab === 3 ? strategy(s, host) : studio(s, n)
   const hero = `<div class="mill-banner" style="background-image:linear-gradient(90deg,#181222f2 0%,#211a2ad6 31%,#23182a55 55%,transparent 75%),url('${art('workshop')}')">
-    <div><b>第 ${s.day} 天　·　${R.weather[R.sky(s)]}</b>${btn('tab:3', (W.routes[w.route]?.[0] ?? '选经营路线') + icon('right'), '', 'route-short')}</div>
+    <div><b>第 ${s.day} 天　·　${R.weather[R.sky(s)]}</b>${v.fromGuild ? btn('guild:0', icon('back') + '返回商会', '', 'route-short') : btn('tab:3', (W.routes[w.route]?.[0] ?? '选经营路线') + icon('right'), '', 'route-short')}</div>
     <div><strong>加工 ${spare(w)} / ${W.limit(w)}</strong><span>${icon('coin')} ${s.cash} 币</span></div></div>`
   return box('灯火工坊', 'ware11', hero + '<div class="tabs">' + tabs + '</div>' + page, true, 'mill')
 }

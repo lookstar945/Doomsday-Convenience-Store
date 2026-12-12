@@ -3,15 +3,17 @@ import { routes } from './lanes'
 import type { State } from './rules'
 export type Sheet = keyof typeof atlas
 import * as V from './voyage'
-export const voyageMode = import.meta.env.MODE === 'voyage'
+export const guildMode = import.meta.env.MODE === 'guild'
+export const voyageMode = guildMode || import.meta.env.MODE === 'voyage'
 export const workshopMode = voyageMode || import.meta.env.MODE === 'workshop'
 export const expressMode = workshopMode || import.meta.env.MODE === 'express'
 const expanded = expressMode || import.meta.env.MODE === 'lanes'
 const atlases = (Object.keys(atlas) as Sheet[]).filter((k) =>
-  k === 'wares' ? workshopMode : expanded || k !== 'furnish',
+  k === 'pins' ? guildMode : k === 'wares' ? workshopMode : expanded || k !== 'furnish',
 )
 export const pictures = [
   'title',
+  ...(guildMode ? ['guild', 'shops'] : []),
   ...(voyageMode ? ['voyage', ...V.places.map((p) => p.scene)] : []),
   ...(workshopMode ? ['workshop'] : []),
   ...(expressMode ? ['express'] : []),
@@ -103,6 +105,7 @@ export function symbol(k: string) {
   if (i >= 0) return stamp('items', i, 'ico')
   const item = ['food', 'water', 'gear', 'bag'].indexOf(k)
   if (item >= 0) return stamp('objects', item + 8, 'ico')
+  if (k.startsWith('pin')) return stamp('pins', Number(k.slice(3)), 'ico')
   if (k.startsWith('ware')) return stamp('wares', Number(k.slice(4)), 'ico')
   if (k.startsWith('furn')) return stamp('furnish', Number(k.slice(4)), 'ico facility')
   if (k.startsWith('stock')) return stamp('stock', Number(k.slice(5)), 'ico')

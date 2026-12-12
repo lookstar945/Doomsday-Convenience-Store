@@ -16,6 +16,7 @@ import * as L from './lanes.ts'
 import * as X from './express.ts'
 import * as W from './workshop.ts'
 import * as V from './voyage.ts'
+import * as G from './guild.ts'
 import * as S from './seasons.ts'
 import { drawIndex, extraLetters } from './letters.ts'
 export const goods = [
@@ -179,6 +180,7 @@ export type State = {
   rail?: X.Railway
   workshop?: W.Workshop
   voyage?: V.Voyage
+  guild?: G.Guild
   version: 1
   street?: Street
   rev: number
@@ -292,7 +294,8 @@ const wholesale = (s: State, i: number) =>
 export const buyPrice = (s: State, i: number, offset = 0) =>
   Math.max(
     1,
-    wholesale(s, i) -
+    wholesale(s, i) +
+      G.shift(s, i).buy -
       W.discount(s, i) +
       4 * Number(i < 3 && L.affected(s, 1)) -
       perk(s, 7) -
@@ -349,6 +352,7 @@ export const offer = (s: State) => {
   const qty = s.day > 2 && rand(s, t + 2, 100) < Math.min(65, 20 + s.day * 2) ? 2 : 1
   const price =
     (wholesale(s, item) +
+      G.shift(s, item).sell +
       W.premium(s, item) +
       Number(special?.item === item) * 3 +
       Number(sky(s) === 7 && (item === 6 || item === 7)) * 4 +
@@ -506,6 +510,7 @@ function morning(s: State) {
   s.stock = s.bag.map((_, i) => quota(i))
   W.morning(s)
   V.morning(s, goods)
+  G.morning(s)
   s.total =
     4 + s.levels[3] + perk(s, 5) + Number(s.day >= 5) + Number(s.day >= 12) + chapter.extraCustomer(s)
   s.mode = s.day === perkDay && options(s).length ? 'perk' : 'open'
@@ -534,6 +539,7 @@ function night(s: State) {
     s.mode = 'lost'
     return
   }
+  s.report += G.closeDay(s, goods)
   s.record = s.day
   if (!s.endless && s.day === 100) {
     s.mode = s.rail?.daily && !X.met(s) ? 'lost' : 'won'
@@ -565,6 +571,15 @@ export function apply(prev: State, a: Action, actor = 0): State | null {
   } else if (s.mode !== 'open') return null
   else
     switch (a.type) {
+      case 'compete':
+      case 'guildVote':
+      case 'future':
+      case 'guildAid': {
+        const text = G.act(s, a, actor, need(s), fees(s), (k, n) => use(s, k, n), goods)
+        if (!text) return null
+        msg = text
+        break
+      }
       case 'journey':
       case 'respondRoad':
       case 'signal':
@@ -656,6 +671,7 @@ export function apply(prev: State, a: Action, actor = 0): State | null {
             const pay = o.price + (i === 1 ? o.extra : 0) + tip
             s.cash += pay
             s.income += pay
+            G.sale(s, item, qty)
             s.sales++
             s.sold++
             if (!i || perk(s, 28)) s.rep++

@@ -4,6 +4,7 @@ import {
   count,
   trip,
   need,
+  fees,
   buildCost,
   offer,
   options,
@@ -18,8 +19,11 @@ import { begin, crisis, has, packSize } from '../src/lanes.ts'
 import * as X from '../src/express.ts'
 import * as W from '../src/workshop.ts'
 import * as V from '../src/voyage.ts'
+import * as G from '../src/guild.ts'
 const daily = process.argv.includes('--daily')
-const voyage = !daily && process.argv.includes('--voyage')
+const guild = !daily && process.argv.includes('--guild')
+const attend = guild && !process.argv.includes('--skip-fair')
+const voyage = guild || (!daily && process.argv.includes('--voyage'))
 const travel = voyage && process.argv.includes('--travel')
 const workshop = voyage || (!daily && process.argv.includes('--workshop'))
 const runShop = workshop && !process.argv.includes('--no-craft')
@@ -33,17 +37,19 @@ const policies = {
   explorer: [9, 24, 1, 29, 25, 6, 23, 21, 18],
 }
 function play(seed: number, policy: keyof typeof policies) {
-  let s = voyage
-    ? V.begin(fresh(seed))
-    : workshop
-      ? W.begin(fresh(seed))
-      : daily
-        ? X.challenge(fresh(seed))
-        : rail
-          ? X.enable(fresh(seed))
-          : lanes
-            ? begin(fresh(seed))
-            : startStreet(fresh(seed))
+  let s = guild
+    ? G.begin(fresh(seed))
+    : voyage
+      ? V.begin(fresh(seed))
+      : workshop
+        ? W.begin(fresh(seed))
+        : daily
+          ? X.challenge(fresh(seed))
+          : rail
+            ? X.enable(fresh(seed))
+            : lanes
+              ? begin(fresh(seed))
+              : startStreet(fresh(seed))
   const start = s.day
   let survived7 = false,
     visits = 0
@@ -120,7 +126,49 @@ function play(seed: number, policy: keyof typeof policies) {
     }
     if (s.workshop!.filled > w.filled) delivered += n
     const after = s.workshop!
-    assert.equal(after.crafted, after.stock.reduce((a, b) => a + b, 0) + after.sold + delivered)
+    assert.equal(after.crafted, after.stock.reduce((a, b) => a + b, 0) + after.sold + delivered + displayed)
+  }
+  let displayed = 0
+  function playFair() {
+    const h = G.hazard(s)
+    if (h && G.urgent(s)) {
+      if (count(s, h.item) >= need(s)[h.item] + h.n + 4) assert(act('guildAid', h.street, 0))
+      else if (s.cash >= h.cash + 100) assert(act('guildAid', h.street, 1))
+    }
+    // Seek two narrow leads. On the last night use the cheapest move that wins.
+    const g = s.guild!,
+      w = s.workshop!,
+      foe = G.projected(g)
+    const last = G.turn(s.day) === 5
+    if (last && G.leads(g.ours, foe) >= 2) return
+    const moves = G.streets
+      .flatMap((_, i) => {
+        const p = G.costs(s, i, need(s), fees(s))
+        return p.choices.map((m, j) => {
+          const gap = foe[i] - g.ours[i]
+          const charge = [0, p.n * 5, p.coins, p.units * 18][j]
+          const missing = Math.max(0, p.units - p.stock)
+          const canExhibit =
+            j === 3 &&
+            !g.exhibited &&
+            missing + w.used <= W.limit(w) &&
+            W.recipes[p.ware].parts.every(([k, n]) => count(s, k) >= (need(s)[k] ?? 0) + n * missing + 2)
+          const usable =
+            (m.ok || canExhibit) && (j !== 2 || s.cash >= p.coins + 140) && (j !== 1 || p.spare >= p.n + 2)
+          let value = (gap >= 0 ? 15 : 0) + Number(gap >= 0 && m.points > gap) * 12 - Math.abs(gap - 1)
+          value += last ? -charge / 100 : m.points * 1.8 - (j === 2 ? 0.6 : 0)
+          return { i, j, value, usable, ware: p.ware, missing, units: p.units }
+        })
+      })
+      .filter((m) => m.usable)
+      .sort((a, b) => b.value - a.value)
+    const m = moves[0]
+    if (!m) return
+    if (m.j === 3) {
+      for (let k = 0; k < m.missing; k++) assert(act('craft', m.ware))
+      displayed += m.units
+    }
+    assert(act('compete', m.i, m.j))
   }
   let delivered = 0,
     truckDays = 0
@@ -226,6 +274,7 @@ function play(seed: number, policy: keyof typeof policies) {
     if (s.cash > 100 && !s.hired[1]) act('hire', 1)
     if (!daily && s.cash > 125 && count(s, 2) > need(s)[2] + 6) act('district')
     if (runShop) operateShop()
+    if (attend) playFair()
     assert(act('night'))
     assert(
       [...s.bag, ...s.shelf, s.cash, s.rep, s.energy, s.hp].every((x) => Number.isSafeInteger(x) && x >= 0),
@@ -237,6 +286,7 @@ function play(seed: number, policy: keyof typeof policies) {
     return r && s.day >= r.day + 2
   }).length
   return {
+    guild: s.guild,
     trips: s.voyage?.visits.reduce((a, b) => a + b, 0) ?? 0,
     finished: s.voyage && s.voyage.signal >= 0,
     workshop: s.workshop,
@@ -264,6 +314,18 @@ for (const strategy of Object.keys(policies) as (keyof typeof policies)[]) {
   console.log(
     strategy,
     JSON.stringify({
+      guild: guild
+        ? {
+            wins: avg(runs.map((r) => G.wins(r.guild!))),
+            cashSpent: avg(runs.map((r) => r.guild!.paid)),
+            shows: avg(runs.map((r) => r.guild!.exhibits)),
+            helped: avg(runs.map((r) => r.guild!.rescues)),
+            endings: [0, 1, 2].map(
+              (i) => runs.filter((r) => r.won && G.progress(r.guild!)[i] >= G.endings[i].goal).length,
+            ),
+            complete: runs.filter((r) => r.guild!.pins === 511).length,
+          }
+        : undefined,
       voyage: voyage
         ? { trips: avg(runs.map((r) => r.trips)), endings: runs.filter((r) => r.finished).length }
         : undefined,

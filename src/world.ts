@@ -3,6 +3,7 @@ import {
   expressMode,
   workshopMode,
   voyageMode,
+  guildMode,
   art,
   assignFrames,
   pictures,
@@ -89,7 +90,15 @@ export class Shop extends Phaser.Scene {
       .image(
         800,
         450,
-        voyageMode ? 'voyage' : workshopMode ? 'workshop' : expressMode ? 'express' : 'title',
+        guildMode
+          ? 'guild'
+          : voyageMode
+            ? 'voyage'
+            : workshopMode
+              ? 'workshop'
+              : expressMode
+                ? 'express'
+                : 'title',
       )
       .setDisplaySize(1600, 900)
     this.decor = new Decor(this)
@@ -228,13 +237,15 @@ export class Shop extends Phaser.Scene {
         : routes[outing.place]
       : visible
         ? room(s!)
-        : page === 'title' && voyageMode
-          ? 'voyage'
-          : page === 'title' && workshopMode
-            ? 'workshop'
-            : page === 'title' && expressMode
-              ? 'express'
-              : page
+        : page === 'title' && guildMode
+          ? 'guild'
+          : page === 'title' && voyageMode
+            ? 'voyage'
+            : page === 'title' && workshopMode
+              ? 'workshop'
+              : page === 'title' && expressMode
+                ? 'express'
+                : page
     if (this.bg.texture.key !== backdrop) this.bg.setTexture(backdrop).setDisplaySize(1600, 900)
     if (s?.lanes && draft) {
       const layout = s.lanes.layout.slice()

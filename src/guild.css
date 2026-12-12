@@ -1,0 +1,870 @@
+/* Guild sign, gold score plaques and the three storefronts */
+#game.has-guild .claret {
+  background: linear-gradient(170deg, #b74430, #73202a 90%);
+  border-color: #f8b553;
+  color: #ffedb7;
+  text-shadow: 0 2px #4b1420;
+}
+.has-guild .guild-btn .ico.tile {
+  width: 1.95em;
+  height: 1.95em;
+  margin: -0.23em -0.08em;
+}
+.has-guild .popup.guild-panel {
+  width: min(95vw, 52em);
+  max-height: 94dvh;
+  font-size: clamp(13px, min(1.19vw, 2.03vh), 18px);
+}
+.guild-panel .head h2.mill-feedback {
+  font-size: 1em;
+  line-height: 1.34;
+  letter-spacing: 0.01em;
+  color: #ffe094;
+}
+.guild-panel .head {
+  padding: 0.47em 1.04em 0.53em;
+}
+.has-guild .guild-panel .content {
+  padding: 0.94em 1.22em 1.22em;
+}
+.guild-panel .tabs {
+  margin: 0.12em 0 0.67em;
+  gap: 0.25em;
+}
+.guild-panel .tabs button {
+  font-size: 1.02em;
+  letter-spacing: 0.06em;
+}
+.guild-panel small,
+.g-confirm small {
+  display: block;
+  line-height: 1.5;
+}
+.guild-panel em {
+  font-style: normal;
+}
+.g-marquee,
+.g-plan,
+.g-rule,
+.g-rule span,
+.g-numbers,
+.g-duel small,
+.g-tactic,
+.g-play span,
+.g-foot,
+.g-confirm,
+.g-price b,
+.g-alert strong,
+.g-aid,
+.g-shelf-head,
+.g-wish,
+.g-history > div {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+.g-marquee,
+.g-rule,
+.g-numbers,
+.g-duel small,
+.g-foot,
+.g-alert strong,
+.g-shelf-head,
+.g-history > div {
+  justify-content: space-between;
+}
+.g-marquee {
+  background-size: cover;
+  background-position: center 63%;
+  color: #fff0c0;
+  text-shadow: 0 2px 2px #1b0e20;
+  padding: 0.77em 1.11em;
+  border: 2px solid #8e4e2d;
+  border-radius: 7px;
+  box-shadow:
+    inset 0 0 0 1px #edcc806a,
+    0 2px #fff4ca;
+  margin-bottom: 0.44em;
+}
+.g-marquee strong {
+  display: block;
+  font-size: 1.52em;
+  letter-spacing: 0.09em;
+}
+.g-marquee small,
+.g-marquee span {
+  font-size: 0.91em;
+  color: #ffe9c0;
+}
+.g-marquee small {
+  font-weight: bold;
+  color: #ffd681;
+}
+.g-plan {
+  background: #241322db;
+  border: 1px solid #ebaa5f;
+  border-radius: 6px;
+  padding: 0.5em 0.83em;
+  gap: 0.7em;
+}
+.g-plan b {
+  font-size: 1.19em;
+  letter-spacing: 0.08em;
+}
+.g-plan > .ico.tile {
+  height: 3.17em;
+  width: 3.17em;
+}
+.g-rule {
+  font-size: 0.94em;
+  padding: 0 0.25em;
+  color: #75412c;
+  line-height: 1.55;
+}
+.g-rule span {
+  gap: 0.32em;
+}
+.g-rule .ico {
+  width: 1.6em;
+  height: 1.6em;
+}
+.g-duels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1em;
+  margin: 1em 0.22em;
+}
+#game button.g-street {
+  display: block;
+  padding: 3px;
+  background: #fff4cf;
+  color: #5a301d;
+  text-shadow: none;
+  border: 1px solid #ac7143;
+  border-radius: 7px;
+  box-shadow:
+    0 2px #916238,
+    inset 0 0 0 1px #fff;
+  white-space: normal;
+}
+#game button.g-street.chosen {
+  border-color: #ffca50;
+  box-shadow:
+    0 0 0 3px #963524,
+    0 3px 0 3px #672b21;
+  background: #ffdd88;
+}
+.g-street:focus-visible {
+  outline-offset: 4px;
+}
+.g-scene {
+  display: flex;
+  position: relative;
+  align-items: flex-end;
+  justify-content: space-between;
+  background-repeat: no-repeat;
+  background-size: 100% 300%;
+  aspect-ratio: 2.38;
+  border-radius: 4px 4px 1px 1px;
+  padding: 0.45em 0.63em;
+  color: #fff5cf;
+  text-shadow: 0 2px 2px #261223;
+}
+.g-scene:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 40%, #120f1bcf);
+}
+.g-scene b {
+  position: relative;
+  font-size: 1.18em;
+  letter-spacing: 0.15em;
+}
+.g-scene em {
+  position: relative;
+  color: #ffe7b4;
+  background: #81251f;
+  border: 1px solid #ffcd77;
+  font-size: 0.82em;
+  padding: 0.22em 0.52em;
+  border-radius: 4px;
+}
+.g-street.chosen .g-scene:after {
+  content: '✓';
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: #9a3020;
+  padding: 0.2em 0.48em 0.32em;
+  color: #ffedb8;
+  border-radius: 3px 0 7px 0;
+  border: 1px solid #ffcf72;
+}
+.g-duel {
+  display: block;
+  padding: 0.29em 0.8em 0.36em;
+}
+.g-numbers b {
+  font:
+    900 1.5em/1.3 Consolas,
+    monospace;
+  color: #12564c;
+}
+.g-numbers b:last-child {
+  color: #942924;
+}
+.g-numbers span {
+  font-size: 0.9em;
+  letter-spacing: 0.08em;
+}
+.g-risk {
+  color: #9a3020;
+  font-weight: bold;
+}
+.g-duel small {
+  font-size: 0.81em;
+  margin-top: 0.22em;
+}
+.g-meter {
+  display: block;
+  background: #bf4935;
+  height: 0.42em;
+  overflow: hidden;
+  border-radius: 0.25em;
+  box-shadow: 0 1px #fff3c1;
+}
+.g-meter i {
+  display: block;
+  height: 100%;
+  background: #237169;
+}
+.g-tactic {
+  margin: 1.14em 0 0.8em;
+  padding-top: 0.67em;
+  border-top: 1px dashed #bc844b;
+}
+.g-tactic strong {
+  color: #893923;
+  font-size: 1.14em;
+  letter-spacing: 0.09em;
+}
+.g-tactic span,
+.g-tactic b {
+  font-size: 0.91em;
+  color: #584330;
+}
+.g-tactic b {
+  margin-left: auto;
+  font-weight: 500;
+}
+.g-moves {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.88em;
+  margin: 0.55em 0.16em;
+}
+#game .g-play {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.24em;
+  padding: 0.72em 0.28em;
+  letter-spacing: 0;
+  min-width: 0;
+}
+#game .g-play:disabled {
+  background: #ecd5a8;
+  color: #70482b;
+  box-shadow:
+    inset 0 0 0 2px #ffecbc,
+    0 2px #b28956;
+  border: 1px solid #b88a4a;
+  filter: none;
+  text-shadow: none;
+  opacity: 1;
+}
+.g-play b {
+  font-size: 1.12em;
+  letter-spacing: 0.04em;
+}
+.g-play em {
+  color: #ffdf89;
+}
+.g-play:disabled em {
+  color: #8b4926;
+}
+.g-play small {
+  color: inherit;
+  font-size: 0.79em;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+.g-play span {
+  gap: 0.33em;
+  font-size: 0.87em;
+}
+.g-play .ico.tile {
+  height: 1.83em;
+  width: 1.83em;
+}
+.g-foot {
+  font-size: 0.92em;
+  margin-top: 1.2em;
+  color: #714026;
+}
+.g-foot button {
+  padding: 0.51em 0.86em;
+}
+.g-votes {
+  margin-top: 1em;
+  font-size: 0.9em;
+}
+.g-confirm,
+.g-table,
+.g-alert,
+.g-wishes,
+.g-history {
+  background: linear-gradient(150deg, #fff9e4, #ffedc7);
+  border: 1px solid #b77f44;
+  border-radius: 7px;
+  box-shadow:
+    inset 0 0 0 2px #fffcef,
+    inset 0 0 0 4px #e7bc80,
+    0 2px #ac6e3f7a;
+  padding: 1em;
+  margin-top: 0.92em;
+}
+.g-confirm {
+  gap: 1em;
+  padding: 1.1em;
+}
+.g-confirm strong {
+  color: #2b5d51;
+  font-size: 1.07em;
+}
+.g-confirm > .ico.tile {
+  width: 3.9em;
+  height: 3.9em;
+}
+.g-confirm button {
+  margin-left: auto;
+}
+.g-end {
+  margin: 0.5em 0;
+}
+.g-table {
+  padding: 0.44em 1.07em;
+}
+.g-price {
+  display: grid;
+  grid-template-columns: 1.14fr 1fr 1fr 1fr;
+  text-align: center;
+  align-items: center;
+  border-bottom: 1px dashed #ad763f80;
+  padding: 0.57em 0;
+}
+.g-price:first-child {
+  color: #744629;
+  font-size: 0.91em;
+  font-weight: 650;
+}
+.g-price b {
+  justify-content: center;
+}
+.g-price .ico.tile {
+  width: 2em;
+  height: 2em;
+}
+.g-price .forecast-1 {
+  color: #ab3823;
+}
+.g-price .forecast--1 {
+  color: #1d6759;
+}
+.g-note {
+  font-size: 0.91em;
+  padding: 0.75em 0.26em 0;
+}
+.g-alert {
+  margin-bottom: 0.13em;
+}
+.g-alert strong {
+  justify-content: flex-start;
+  color: #365d4d;
+}
+.g-alert strong span {
+  margin-left: auto;
+  font-size: 0.93em;
+}
+.g-alert strong .ico {
+  width: 1.66em;
+  height: 1.66em;
+}
+.g-alert.urgent strong {
+  color: #a33121;
+}
+.g-alert p {
+  font-size: 0.96em;
+  line-height: 1.62;
+  margin-block: 0.38em;
+}
+.g-aid {
+  margin-top: 0.85em;
+  gap: 1em;
+}
+.g-aid button {
+  flex: 1;
+}
+.g-shelf-head {
+  margin: 0.96em 0.21em;
+  font-size: 1.01em;
+}
+.g-case {
+  padding: 0.63em 1em;
+  background: var(--darkwood);
+  border-radius: 7px;
+  border: 2px solid #7c4528;
+  box-shadow: inset 0 0 0 2px #f7c479;
+}
+.g-rack {
+  display: grid;
+  grid-template-columns: 1.1fr repeat(3, 1fr);
+  gap: 0.88em;
+  align-items: center;
+  color: #ffe5ae;
+  border-bottom: 2px solid #90532e;
+  box-shadow: 0 2px #24171d;
+  padding: 0.72em 0;
+  text-align: center;
+}
+.g-rack:last-child {
+  border: 0;
+  box-shadow: none;
+}
+.g-dealer b {
+  letter-spacing: 0.09em;
+}
+.g-rack small {
+  font-size: 0.83em;
+  color: #ebbf82;
+}
+.g-pin {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  position: relative;
+  color: #cdb090;
+}
+.g-pin b {
+  font-size: 0.97em;
+  letter-spacing: 0.05em;
+}
+.g-pin > .ico.tile {
+  width: 4.65em;
+  height: 4.65em;
+  filter: grayscale(0.91) sepia(0.16) brightness(0.68);
+  opacity: 0.68;
+  margin-bottom: 0.27em;
+}
+.g-pin.acquired > .ico.tile {
+  opacity: 1;
+  filter: drop-shadow(0 0 6px #ffbb545c);
+}
+.g-pin.acquired {
+  color: #fff1be;
+}
+.g-wishes {
+  padding: 0.36em 1em;
+}
+.g-wish {
+  padding: 0.65em 0.18em;
+  border-bottom: 1px dashed #c59566;
+  gap: 1em;
+}
+.g-wish.signed strong {
+  color: #18624a;
+}
+.g-wish > .ico.tile {
+  height: 3.22em;
+  width: 3.22em;
+}
+.g-wish button {
+  margin-left: auto;
+  font-size: 0.95em;
+  min-width: 6.9em;
+}
+.g-history {
+  padding: 0.84em 1.18em;
+  font-size: 0.95em;
+}
+.g-history > div {
+  padding: 0.5em 0;
+  border-bottom: 1px dashed #af8256;
+}
+.g-history > div:last-child,
+.g-wish:last-child,
+.g-price:last-child {
+  border-bottom: 0;
+}
+.g-history em {
+  color: #9b4321;
+  font-weight: bold;
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  .has-guild [data-screen='help'] .tabs {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .has-guild:has(.guild-btn) .goalbar {
+    gap: 0.42em;
+  }
+  .has-guild:has(.guild-btn) .goalbar .mini {
+    padding-inline: 0.36em;
+    gap: 0.25em;
+  }
+}
+@media (max-width: 740px) and (orientation: portrait) and (min-aspect-ratio: 54/100) {
+  .has-guild:has(.guild-btn) .goalbar {
+    max-width: 60vw;
+  }
+  .has-guild:has(.guild-btn) .goalbar .mini {
+    padding-inline: 0.29em;
+  }
+}
+@media (max-width: 355px) and (orientation: portrait) and (min-aspect-ratio: 54/100) {
+  .has-guild:has(.guild-btn) .goalbar .mini {
+    font-size: 10px;
+    padding-inline: 0.3em;
+  }
+}
+@media (max-width: 720px) {
+  .has-guild .popup.guild-panel {
+    font-size: 13px;
+  }
+  .has-guild .guild-panel .content {
+    padding: 0.83em 0.9em 1.08em;
+  }
+  .guild-panel .tabs {
+    gap: 0;
+  }
+  .guild-panel .tabs button {
+    font-size: 1em;
+    letter-spacing: 0;
+    padding-inline: 0.12em;
+  }
+  .g-marquee {
+    padding: 0.62em 0.77em;
+    gap: 0.36em;
+  }
+  .g-marquee strong {
+    font-size: 1.24em;
+  }
+  .g-marquee span {
+    display: none;
+  }
+  .g-plan {
+    padding: 0.41em 0.58em;
+  }
+  .g-plan b {
+    font-size: 1.02em;
+  }
+  .g-plan .ico.tile {
+    width: 2.6em;
+    height: 2.6em;
+  }
+  .g-rule {
+    font-size: 0.84em;
+    gap: 0.08em;
+  }
+  .g-rule span {
+    gap: 0.13em;
+  }
+  .g-rule span > .ico {
+    height: 1.38em;
+    width: 1.38em;
+  }
+  .g-duels {
+    gap: 0.67em;
+    margin: 0.88em 0.14em;
+  }
+  .g-scene {
+    aspect-ratio: auto;
+    height: 5.65em;
+    justify-content: center;
+    flex-direction: column-reverse;
+    padding: 0.05em 0.22em 0.31em;
+    gap: 0.55em;
+    align-items: center;
+    justify-content: flex-start;
+    background-size: auto 300%;
+  }
+  .g-scene b {
+    letter-spacing: 0.05em;
+    font-size: 1.06em;
+  }
+  .g-scene em {
+    font-size: 0.8em;
+    padding: 0.11em 0.23em;
+    line-height: 1.23;
+    align-self: flex-end;
+  }
+  .g-duel {
+    padding: 0.23em 0.37em;
+  }
+  .g-numbers {
+    gap: 0.1em;
+  }
+  .g-numbers span {
+    font-size: 0.8em;
+    letter-spacing: 0;
+  }
+  .g-numbers b {
+    font-size: 1.2em;
+  }
+  .g-tactic {
+    margin: 0.95em 0 0.77em;
+  }
+  .g-tactic span,
+  .g-tactic b {
+    font-size: 0.86em;
+  }
+  .g-moves {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .g-foot {
+    font-size: 0.87em;
+    line-height: 1.52;
+  }
+  .g-foot button {
+    padding: 0.67em 0.7em;
+  }
+  .g-confirm {
+    padding: 0.92em;
+    gap: 0.68em;
+  }
+  .g-confirm strong {
+    font-size: 1em;
+  }
+  .g-confirm > .ico.tile {
+    width: 2.63em;
+    height: 2.63em;
+  }
+  .g-confirm button {
+    font-size: 0.91em;
+    padding: 0.7em 0.47em;
+  }
+  .g-table {
+    padding: 0.41em 0.58em;
+  }
+  .g-price {
+    font-size: 0.9em;
+    grid-template-columns: 1fr 1.1fr 1fr 1.05fr;
+  }
+  .g-price:first-child,
+  .g-price small {
+    font-size: 0.88em;
+  }
+  .g-price b {
+    gap: 0.16em;
+  }
+  .g-price .ico.tile {
+    width: 1.64em;
+    height: 1.64em;
+  }
+  .g-aid {
+    gap: 0.87em;
+  }
+  .g-aid button {
+    padding: 0.69em 0.29em;
+    font-size: 0.91em;
+    gap: 0.25em;
+  }
+  .g-alert,
+  .g-wishes,
+  .g-history {
+    padding: 0.8em;
+  }
+  .g-case {
+    padding: 0.45em 0.78em;
+  }
+  .g-dealer b {
+    display: block;
+    font-size: 0.94em;
+    letter-spacing: 0;
+  }
+  .g-rack {
+    gap: 0.33em;
+  }
+  .g-pin > .ico.tile {
+    width: 4.04em;
+    height: 4.04em;
+  }
+  .g-wish {
+    gap: 0.66em;
+  }
+  .g-history > div {
+    font-size: 0.91em;
+  }
+}
+@media (max-width: 360px) {
+  .has-guild .popup.guild-panel {
+    font-size: 12px;
+  }
+  .g-plan .ico.tile,
+  .g-rule .ico,
+  .g-alert strong .ico {
+    display: none;
+  }
+  .g-numbers span {
+    font-size: 0.77em;
+  }
+  .g-numbers b {
+    font-size: 1.12em;
+  }
+  .g-aid button {
+    font-size: 0.83em;
+  }
+  .g-pin > .ico.tile {
+    width: 3.7em;
+    height: 3.7em;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .has-guild .popup.guild-panel {
+    font-size: 12px;
+  }
+  .has-guild .guild-panel .head {
+    padding: 0.21em 0.9em 0.34em;
+  }
+  .has-guild .guild-panel .content {
+    padding: 0.63em 0.95em 0.9em;
+  }
+  .g-marquee {
+    padding: 0.39em 0.78em;
+    margin-bottom: 0.18em;
+  }
+  .g-marquee > div {
+    display: flex;
+    gap: 0.65em;
+    align-items: center;
+  }
+  .g-marquee strong {
+    font-size: 1.1em;
+  }
+  .g-marquee span,
+  .g-plan > .ico.tile {
+    display: none;
+  }
+  .g-plan {
+    padding: 0.15em 0.5em;
+  }
+  .g-plan div {
+    display: flex;
+    gap: 0.57em;
+    align-items: center;
+  }
+  .g-plan b {
+    font-size: 1em;
+  }
+  .guild-panel .tabs {
+    margin-bottom: 0.25em;
+  }
+  .guild-panel .tabs button {
+    padding-block: 0.38em;
+  }
+  .g-duels {
+    gap: 0.88em;
+    margin: 0.58em 0.25em;
+  }
+  .g-scene {
+    height: 3.65em;
+    aspect-ratio: auto;
+    background-size: 100% 300%;
+    padding: 0.24em 0.46em;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  .g-duel {
+    padding: 0.12em 0.53em;
+  }
+  .g-duel small {
+    display: none;
+  }
+  .g-numbers b {
+    font-size: 1.15em;
+  }
+  .g-numbers {
+    gap: 0.46em;
+  }
+  .g-tactic {
+    margin: 0.7em 0 0.4em;
+    padding-top: 0.27em;
+  }
+  .g-moves {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.72em;
+  }
+  #game .g-play {
+    padding: 0.37em 0.21em;
+    gap: 0.12em;
+  }
+  .g-foot {
+    margin-top: 0.95em;
+  }
+  .has-guild:has(.guild-btn) .goalbar .mini {
+    min-height: 2.4em;
+    padding-block: 0.36em;
+  }
+}
+@media (max-height: 600px) and (orientation: portrait) {
+  .has-guild .guild-panel .content {
+    padding: 0.58em 0.83em 0.85em;
+  }
+  .g-marquee {
+    padding-block: 0.35em;
+  }
+  .g-scene {
+    height: 4.92em;
+  }
+  .g-duels {
+    margin-block: 0.6em;
+  }
+  .g-tactic {
+    margin: 0.71em 0 0.55em;
+    padding-top: 0.35em;
+  }
+  #game .g-play {
+    padding-block: 0.46em;
+    gap: 0.08em;
+  }
+  .g-foot {
+    margin-top: 0.9em;
+  }
+  .g-foot button {
+    padding: 0.48em 0.55em;
+  }
+}
+@media (max-height: 420px) and (orientation: landscape) {
+  .has-guild .guild-panel .content {
+    padding-block: 0.46em 0.73em;
+  }
+  .g-tactic {
+    margin: 0.55em 0 0.28em;
+  }
+  .g-scene {
+    height: 3.46em;
+  }
+  .g-foot {
+    margin-top: 0.65em;
+  }
+  .g-foot button {
+    padding: 0.32em 0.65em;
+  }
+}
+@media (max-height: 370px) and (orientation: landscape) {
+  .has-guild:has(.guild-btn) .goalbar .mini {
+    font-size: 10px;
+  }
+}

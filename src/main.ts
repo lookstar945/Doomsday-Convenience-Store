@@ -3,10 +3,12 @@ import './storefront.css'
 import './lanes.css'
 import './express.css'
 import * as X from './express'
-import { expressMode, workshopMode, voyageMode } from './art'
+import { guildMode, expressMode, workshopMode, voyageMode } from './art'
 import * as V from './voyage'
+import * as G from './guild'
 import './workshop.css'
 import './voyage.css'
+import './guild.css'
 import * as W from './workshop'
 import * as L from './lanes'
 import { atCounter, startStreet } from './street'
@@ -24,17 +26,19 @@ el('game').style.setProperty('--street', 'url("' + art('title') + '")')
 // offline build must never receive a save with the longer story inventory.
 const storyFile = import.meta.env.MODE === 'stories' && location.protocol === 'file:'
 const lanesMode = expressMode || import.meta.env.MODE === 'lanes'
-const prefix = voyageMode
-  ? 'dhs7:'
-  : workshopMode
-    ? 'dhs6:'
-    : expressMode
-      ? 'dhs5:'
-      : lanesMode
-        ? 'dhs4:'
-        : storyFile
-          ? 'dhs3:'
-          : 'dhs1:'
+const prefix = guildMode
+  ? 'dhs8:'
+  : voyageMode
+    ? 'dhs7:'
+    : workshopMode
+      ? 'dhs6:'
+      : expressMode
+        ? 'dhs5:'
+        : lanesMode
+          ? 'dhs4:'
+          : storyFile
+            ? 'dhs3:'
+            : 'dhs1:'
 const store = (key: string) => {
   try {
     const own = localStorage.getItem(prefix + key)
@@ -57,18 +61,21 @@ const read = (key: string): State | undefined => {
 function previousEdition(): State | undefined {
   if (lanesMode && location.protocol === 'file:') {
     try {
-      for (const key of voyageMode
-        ? ['dhs6:auto', 'dhs5:auto', 'dhs4:auto', 'dhs3:auto', 'dhs1:auto']
-        : workshopMode
-          ? ['dhs5:auto', 'dhs4:auto', 'dhs3:auto', 'dhs1:auto']
-          : expressMode
-            ? ['dhs4:auto', 'dhs3:auto', 'dhs1:auto']
-            : ['dhs3:auto', 'dhs1:auto']) {
+      for (const key of guildMode
+        ? ['dhs7:auto', 'dhs6:auto', 'dhs5:auto', 'dhs4:auto', 'dhs3:auto', 'dhs1:auto']
+        : voyageMode
+          ? ['dhs6:auto', 'dhs5:auto', 'dhs4:auto', 'dhs3:auto', 'dhs1:auto']
+          : workshopMode
+            ? ['dhs5:auto', 'dhs4:auto', 'dhs3:auto', 'dhs1:auto']
+            : expressMode
+              ? ['dhs4:auto', 'dhs3:auto', 'dhs1:auto']
+              : ['dhs3:auto', 'dhs1:auto']) {
         const prev = JSON.parse(localStorage.getItem(key) || 'null')
         if (
           prev?.version === 1 &&
           prev.street &&
-          !prev.voyage &&
+          !prev.guild &&
+          (!prev.voyage || guildMode) &&
           (!prev.workshop || voyageMode) &&
           (!prev.rail || (workshopMode && !prev.rail.daily)) &&
           (!prev.lanes || expressMode) &&
@@ -92,6 +99,8 @@ const saved = read('auto'),
   manual = read('manual')
 const v: View = {
   legacy: previousEdition(),
+  zone: 0,
+  pins: guildMode ? Number(store('pins')) & 511 : 0,
   daily: expressMode ? read('daily') : undefined,
   best: expressMode ? Number(store('best-' + X.today())) : 0,
   album: lanesMode ? collection() : { badges: 0, keepsakes: 0 },
@@ -124,7 +133,9 @@ function write(key: string, data: string) {
 }
 let timer = 0
 function notify(msg: string) {
-  const heading = el('panels').querySelector<HTMLElement>('.mill .head h2, .road-dialog .head h2')
+  const heading = el('panels').querySelector<HTMLElement>(
+    '.mill .head h2, .road-dialog .head h2, .guild-panel .head h2',
+  )
   if (heading && heading.offsetWidth) {
     const label = heading.closest('[role="dialog"]')!.getAttribute('aria-label')!
     clearTimeout(timer)
@@ -155,6 +166,10 @@ function auto() {
       write(key, String(v.best))
     }
     return
+  }
+  if (v.s.guild && (v.s.guild.pins | v.pins) !== v.pins) {
+    v.pins |= v.s.guild.pins
+    write('pins', String(v.pins))
   }
   if (v.s.lanes) {
     const a = v.s.lanes
@@ -189,6 +204,7 @@ function render() {
     (s ? 'inside' : 'outside') + (map ? ' map' : '') + (v.placing >= 0 ? ' placing' : '')
   if (lanesMode) el('game').classList.add('lanes')
   if (expressMode) el('game').classList.add('express')
+  if (guildMode) el('game').classList.add('has-guild')
   if (voyageMode) el('game').classList.add('roving')
   if (workshopMode) el('game').classList.add('kiln')
   if (v.outing) el('game').classList.add('outing')
@@ -223,6 +239,7 @@ function open(p: string, tab = 0) {
   v.outing = undefined
   v.draft = undefined
   scene.keys.clear()
+  v.fromGuild = p === 'workshop' && (v.modal === 'guild' || (v.modal === 'workshop' && v.fromGuild))
   v.modal = p
   v.tab = tab
   v.placing = -1
@@ -274,10 +291,12 @@ function changed(next: State, type: string, mine: boolean, by = v.id) {
     v.tab = v.modal ? 2 : 0
   }
   if (type === 'signal' && v.modal === 'voyage') v.tab = 2
+  if (type === 'compete' && next.guild?.move) v.zone = next.guild.move.street
   if (type === 'ride' && v.modal === 'express') v.tab = -1
   if (v.modal === 'crisis' && L.crisis(next)?.done) v.modal = ''
   if (type === 'night' || type === 'perk' || type === 'endless' || before?.day !== next.day) {
     v.placing = -1
+    v.zone = 0
     v.modal = next.mode === 'open' ? 'report' : ''
   } else if (
     (type === 'deal' && (mine || v.modal === 'deal')) ||
@@ -310,18 +329,21 @@ function changed(next: State, type: string, mine: boolean, by = v.id) {
   else if (next.mode === 'open' && v.modal !== 'report') notify(next.log[0])
 }
 function single(s: State) {
+  v.zone = 0
   v.recipe = 0
-  v.s = voyageMode
-    ? V.begin(s, v.album)
-    : workshopMode
-      ? W.begin(s, v.album)
-      : expressMode
-        ? X.enable(s, v.album)
-        : lanesMode
-          ? L.begin(s, v.album)
-          : import.meta.env.MODE === 'stories'
-            ? startStreet(s)
-            : s
+  v.s = guildMode
+    ? G.begin(s, v.album)
+    : voyageMode
+      ? V.begin(s, v.album)
+      : workshopMode
+        ? W.begin(s, v.album)
+        : expressMode
+          ? X.enable(s, v.album)
+          : lanesMode
+            ? L.begin(s, v.album)
+            : import.meta.env.MODE === 'stories'
+              ? startStreet(s)
+              : s
   if (v.s.lanes && !v.s.rail?.daily) {
     v.s = {
       ...v.s,
@@ -398,6 +420,7 @@ function connect(code: string, again = false, daily = false) {
       clearTimeout(deadline)
       v.connected = true
       attempt = 0
+      v.zone = 0
       v.id = m.welcome.id
       v.s = m.state
       v.lastRoom = v.code
@@ -485,6 +508,22 @@ function act(cmd: string) {
       document.documentElement.requestFullscreen().catch(() => notify('当前环境无法全屏'))
     else notify('请使用浏览器的全屏模式')
     return
+  }
+  if (v.s?.guild) {
+    const s = v.s,
+      g = s.guild!
+    if (type === 'guild') {
+      v.zone = g.move?.street ?? v.zone
+      return open('guild', val === undefined ? Number(G.urgent(s)) : i)
+    }
+    if (type === 'districtPick' && G.streets[i]) {
+      v.zone = i
+      render()
+      return
+    }
+    if (type === 'compete') return operate(type, v.zone, i, { at: s.day })
+    if (type === 'guildAid') return operate(type, G.hazard(s)?.street, i, { at: s.day })
+    if (type === 'guildVote' || type === 'future') return operate(type, i, undefined, { at: s.day })
   }
   if (v.s?.voyage) {
     const s = v.s,
@@ -787,6 +826,11 @@ document.addEventListener('keydown', (e) => {
     return
   }
   if (v.modal || v.placing >= 0 || v.s?.mode !== 'open') return
+  if (e.code === 'KeyH' && v.s?.guild) {
+    enable()
+    act('guild')
+    return
+  }
   if (e.code === 'KeyG' && v.s?.voyage) {
     enable()
     act(v.s.voyage.pending ? 'roadEvent' : V.secret(v.s.voyage) ? 'voyage:2' : 'voyage')

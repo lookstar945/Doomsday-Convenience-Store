@@ -41,7 +41,11 @@ export function mute() {
 }
 let radioUntil = 0
 export function play(type = 'click') {
-  if (type === 'radio') {
+  if (type === 'compete' || type === 'guildAid' || type === 'future') {
+    const melody =
+      type === 'guildAid' ? [7, 14, 16, 19] : type === 'future' ? [12, 16, 19, 21, 24, 31] : [12, 19, 24]
+    melody.forEach((n, i) => note(n, 0.52, 0.047, i * 0.095, 'triangle'))
+  } else if (type === 'radio') {
     if (!audio || muted || document.hidden || audio.currentTime < radioUntil) return
     radioUntil = audio.currentTime + 4.3
     // The ferry, hillside and summit share a rising three-note station call.

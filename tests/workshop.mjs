@@ -2,14 +2,25 @@ import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 import { mkdirSync } from 'node:fs'
-const voyage = process.argv.includes('--voyage')
-const output = voyage ? 'test-results/voyage-shop-' : 'test-results/workshop-'
-const prefix = voyage ? 'dhs7:' : 'dhs6:'
-const url = voyage ? 'http://127.0.0.1:4182/' : 'http://127.0.0.1:4180/'
+const guild = process.argv.includes('--guild')
+const voyage = guild || process.argv.includes('--voyage')
+const output = guild
+  ? 'test-results/guild-shop-'
+  : voyage
+    ? 'test-results/voyage-shop-'
+    : 'test-results/workshop-'
+const prefix = guild ? 'dhs8:' : voyage ? 'dhs7:' : 'dhs6:'
+const url = guild ? 'http://127.0.0.1:4184/' : voyage ? 'http://127.0.0.1:4182/' : 'http://127.0.0.1:4180/'
 const desktop = { width: 1360, height: 768 },
   phone = { width: 375, height: 812 },
   wide = { width: 844, height: 390 }
-const offline = pathToFileURL(voyage ? '末日小卖部-四季远行试玩.html' : '末日小卖部-灯火工坊试玩.html').href
+const offline = pathToFileURL(
+  guild
+    ? '末日小卖部-长街商会试玩.html'
+    : voyage
+      ? '末日小卖部-四季远行试玩.html'
+      : '末日小卖部-灯火工坊试玩.html',
+).href
 const browser = await chromium.launch(),
   errors = []
 mkdirSync('test-results', { recursive: true })

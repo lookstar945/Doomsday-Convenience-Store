@@ -24,6 +24,10 @@
     "start:voyage": "tsx server/index.ts --voyage",
     "lan:voyage": "tsx server/index.ts --voyage --lan",
     "test:voyage": "node tests/voyage.mjs",
+    "build:guild": "tsc --noEmit && vite build --mode guild --outDir dist-guild && node build-offline.mjs --guild",
+    "start:guild": "tsx server/index.ts --guild",
+    "lan:guild": "tsx server/index.ts --guild --lan",
+    "test:guild": "node tests/guild.mjs",
     "test": "tsx --test tests/*.test.ts",
     "start": "tsx server/index.ts"
   },

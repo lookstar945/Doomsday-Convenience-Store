@@ -2,35 +2,44 @@ import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 import { mkdirSync } from 'node:fs'
-const voyage = process.argv.includes('--voyage')
+const guild = process.argv.includes('--guild')
+const voyage = guild || process.argv.includes('--voyage')
 const workshop = voyage || process.argv.includes('--workshop')
-const url = voyage
-  ? 'http://127.0.0.1:4182/'
-  : workshop
-    ? 'http://127.0.0.1:4180/'
-    : 'http://127.0.0.1:4178/'
-const output = voyage
-  ? 'test-results/voyage-train-'
-  : workshop
-    ? 'test-results/workshop-train-'
-    : 'test-results/express-'
-const lastKey = voyage ? 'dhs6:auto' : workshop ? 'dhs5:auto' : 'dhs4:auto'
+const url = guild
+  ? 'http://127.0.0.1:4184/'
+  : voyage
+    ? 'http://127.0.0.1:4182/'
+    : workshop
+      ? 'http://127.0.0.1:4180/'
+      : 'http://127.0.0.1:4178/'
+const output = guild
+  ? 'test-results/guild-train-'
+  : voyage
+    ? 'test-results/voyage-train-'
+    : workshop
+      ? 'test-results/workshop-train-'
+      : 'test-results/express-'
+const lastKey = guild ? 'dhs7:auto' : voyage ? 'dhs6:auto' : workshop ? 'dhs5:auto' : 'dhs4:auto'
 const desktop = { width: 1360, height: 768 },
   phone = { width: 375, height: 812 },
   wide = { width: 844, height: 390 }
 const old = pathToFileURL(
-  voyage
-    ? '末日小卖部-灯火工坊试玩.html'
-    : workshop
-      ? '末日小卖部-雪夜专列试玩.html'
-      : '末日小卖部-街巷寻宝试玩.html',
+  guild
+    ? '末日小卖部-四季远行试玩.html'
+    : voyage
+      ? '末日小卖部-灯火工坊试玩.html'
+      : workshop
+        ? '末日小卖部-雪夜专列试玩.html'
+        : '末日小卖部-街巷寻宝试玩.html',
 ).href
 const offline = pathToFileURL(
-  voyage
-    ? '末日小卖部-四季远行试玩.html'
-    : workshop
-      ? '末日小卖部-灯火工坊试玩.html'
-      : '末日小卖部-雪夜专列试玩.html',
+  guild
+    ? '末日小卖部-长街商会试玩.html'
+    : voyage
+      ? '末日小卖部-四季远行试玩.html'
+      : workshop
+        ? '末日小卖部-灯火工坊试玩.html'
+        : '末日小卖部-雪夜专列试玩.html',
 ).href
 const browser = await chromium.launch(),
   errors = []
@@ -55,7 +64,7 @@ const go = (p, id, root) => el(p, id, root).click()
 const key = (p, id = 'daily') =>
   p.evaluate(
     (k) => JSON.parse(localStorage.getItem(k)),
-    (voyage ? 'dhs7:' : workshop ? 'dhs6:' : 'dhs5:') + id,
+    (guild ? 'dhs8:' : voyage ? 'dhs7:' : workshop ? 'dhs6:' : 'dhs5:') + id,
   )
 const close = (p) => go(p, 'close', '#panels')
 async function snap(p, name) {
@@ -140,7 +149,7 @@ async function journey() {
   await go(p, 'importStory')
   const imported = await key(p, 'auto')
   const base = structuredClone(imported)
-  const added = voyage ? 'voyage' : workshop ? 'workshop' : 'rail'
+  const added = guild ? 'guild' : voyage ? 'voyage' : workshop ? 'workshop' : 'rail'
   assert(base[added])
   delete base[added]
   assert.deepEqual(base, JSON.parse(previous))
@@ -156,6 +165,7 @@ async function journey() {
     assert.equal((await key(p)).day, 96 + k)
     assert.equal((await key(p)).workshop, undefined)
     assert.equal((await key(p)).voyage, undefined)
+    assert.equal((await key(p)).guild, undefined)
     await hud('jobs')
     if (!k) await panel('job:3')
     await panel('source:' + [0, 2, 0, 2, 0][k])

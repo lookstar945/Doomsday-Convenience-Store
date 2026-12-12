@@ -113,11 +113,18 @@ export class Table {
       const s = this.room.state
       const letter = s.voyage?.pending
       const handover = letter && letter.actor === m.remove
-      if (s.lanes && (handover || s.lanes.jobs[m.remove] !== -1 || (s.rail?.votes[m.remove] ?? -1) >= 0)) {
+      if (
+        s.lanes &&
+        ((s.guild?.votes[m.remove] ?? -1) >= 0 ||
+          handover ||
+          s.lanes.jobs[m.remove] !== -1 ||
+          (s.rail?.votes[m.remove] ?? -1) >= 0)
+      ) {
         // A replacement in this seat did not bring the letter back.
         if (handover) letter.actor = 0
         s.lanes.jobs[m.remove] = -1
         if (s.rail) s.rail.votes[m.remove] = -1
+        if (s.guild) s.guild.votes[m.remove] = -1
         s.rev++
         this.broadcast({ state: s, by: -1, action: 'vacate' })
       }
@@ -138,6 +145,8 @@ export class Table {
           'acceptOrder',
           'lightRoad',
           'signal',
+          'compete',
+          'future',
         ].includes(m.action.type)
       ) {
         this.send(ws, { err: '这项操作需由房主决定。' })
