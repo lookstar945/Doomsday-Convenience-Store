@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import { outfits, shopkeepers } from './art'
 import { sky, trip, type State } from './rules'
 import { has, spots, extraItem } from './lanes'
+import * as V from './voyage'
 type Point = { x: number; y: number }
 export type Expedition = { place: number; mask: number }
 const clamp = (x: number, y: number) => ({
@@ -34,14 +35,23 @@ export class Field {
     this.avatar = scene.add
       .image(800, 666, outfits[Math.floor(this.look / 3)], 'f' + (this.look % 3) * 6)
       .setOrigin(0.5, 1)
-    const t = trip(s, place)
-    const loot: [string, number, number][] = [
-      place === 0 ? ['objects', 8 + t.item, 85] : ['furnish', 8 + place, 111],
-      ['objects', 8 + extraItem(s, place, t.item), 78],
-      ['items', 8, 79],
-      ['furnish', 8, 88],
-      ['objects', 11, 106],
-    ]
+    const t = trip(s, V.distant(place) ? 0 : place)
+    const remote = V.distant(place) ? V.preview(s, place, sky(s)) : undefined
+    const loot: [string, number, number][] = remote
+      ? [
+          ['furnish', 9 + remote.item, 106],
+          remote.other < 3 ? ['objects', 8 + remote.other, 78] : ['stock', remote.other - 3, 84],
+          ['items', 8, 79],
+          V.found(s, place - 4) ? ['items', 7, 81] : ['furnish', 8, 88],
+          ['objects', 11, 106],
+        ]
+      : [
+          place === 0 ? ['objects', 8 + t.item, 85] : ['furnish', 8 + place, 111],
+          ['objects', 8 + extraItem(s, place, t.item), 78],
+          ['items', 8, 79],
+          ['furnish', 8, 88],
+          ['objects', 11, 106],
+        ]
     this.points.forEach(({ x, y }, i) => {
       const [sheet, index, max] = loot[i]
       const o = scene.add.image(x, y, sheet, 'f' + index).setOrigin(0.5, 1)

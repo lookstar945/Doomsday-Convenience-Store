@@ -1,4 +1,5 @@
 import type { Action, State } from './rules.ts'
+import * as S from './seasons.ts'
 import type { Album } from './lanes.ts'
 import { enable } from './express.ts'
 
@@ -175,10 +176,11 @@ export function quote(s: State, i: number, sky: number, ahead = false) {
     day = s.day + Number(ahead)
   const wave = [-2, 1, 5, 2, -1][((s.seed >>> 0) + day * (1 + (i % 4)) + 3 * i) % 5]
   const weather = r.skies.includes(sky) ? 3 : 0
-  const base = r.price + wave + weather
+  const seasonal = S.premium(s, i, day)
+  const base = r.price + wave + weather + seasonal
   const bonus = w.route === 0 && (ahead || w.today.reduce((a, b) => a + b, 0) < 2) ? 5 : 0
   const drop = ahead ? 0 : Math.min(8, 4 * w.today[i])
-  return { base, weather, bonus, drop, pay: base + bonus - drop }
+  return { base, weather, seasonal, bonus, drop, pay: base + bonus - drop }
 }
 export function board(s: State): Ticket[] {
   const w = s.workshop!

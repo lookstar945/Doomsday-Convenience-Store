@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import {
   expressMode,
   workshopMode,
+  voyageMode,
   art,
   assignFrames,
   pictures,
@@ -12,6 +13,8 @@ import {
   outfits,
 } from './art'
 import { Decor } from './decor'
+import * as V from './voyage'
+import { drift } from './drift'
 import { Field, type Expedition } from './field'
 import { jobs, routes, furniture, placementIssue, type Placement } from './lanes'
 export type Draft = Placement & { i: number }
@@ -83,7 +86,11 @@ export class Shop extends Phaser.Scene {
   create() {
     assignFrames(this)
     this.bg = this.add
-      .image(800, 450, workshopMode ? 'workshop' : expressMode ? 'express' : 'title')
+      .image(
+        800,
+        450,
+        voyageMode ? 'voyage' : workshopMode ? 'workshop' : expressMode ? 'express' : 'title',
+      )
       .setDisplaySize(1600, 900)
     this.decor = new Decor(this)
     this.fx = this.add.graphics().setDepth(1200)
@@ -216,14 +223,18 @@ export class Shop extends Phaser.Scene {
       this.field.sync(outing.mask)
     }
     const backdrop = outing
-      ? routes[outing.place]
+      ? V.distant(outing.place)
+        ? V.places[outing.place - 4].scene
+        : routes[outing.place]
       : visible
         ? room(s!)
-        : page === 'title' && workshopMode
-          ? 'workshop'
-          : page === 'title' && expressMode
-            ? 'express'
-            : page
+        : page === 'title' && voyageMode
+          ? 'voyage'
+          : page === 'title' && workshopMode
+            ? 'workshop'
+            : page === 'title' && expressMode
+              ? 'express'
+              : page
     if (this.bg.texture.key !== backdrop) this.bg.setTexture(backdrop).setDisplaySize(1600, 900)
     if (s?.lanes && draft) {
       const layout = s.lanes.layout.slice()
@@ -497,6 +508,7 @@ export class Shop extends Phaser.Scene {
         }
       }
     }
+    if (voyageMode) drift(fx, t, this.page, s)
     const winterTitle = !workshopMode && expressMode && this.page === 'title'
     if ((!expressMode && this.page === 'title') || (inShop && [1, 5].includes(sky(s!)))) {
       const heavy = inShop && sky(s!) === 5

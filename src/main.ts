@@ -3,8 +3,10 @@ import './storefront.css'
 import './lanes.css'
 import './express.css'
 import * as X from './express'
-import { expressMode, workshopMode } from './art'
+import { expressMode, workshopMode, voyageMode } from './art'
+import * as V from './voyage'
 import './workshop.css'
+import './voyage.css'
 import * as W from './workshop'
 import * as L from './lanes'
 import { atCounter, startStreet } from './street'
@@ -22,15 +24,17 @@ el('game').style.setProperty('--street', 'url("' + art('title') + '")')
 // offline build must never receive a save with the longer story inventory.
 const storyFile = import.meta.env.MODE === 'stories' && location.protocol === 'file:'
 const lanesMode = expressMode || import.meta.env.MODE === 'lanes'
-const prefix = workshopMode
-  ? 'dhs6:'
-  : expressMode
-    ? 'dhs5:'
-    : lanesMode
-      ? 'dhs4:'
-      : storyFile
-        ? 'dhs3:'
-        : 'dhs1:'
+const prefix = voyageMode
+  ? 'dhs7:'
+  : workshopMode
+    ? 'dhs6:'
+    : expressMode
+      ? 'dhs5:'
+      : lanesMode
+        ? 'dhs4:'
+        : storyFile
+          ? 'dhs3:'
+          : 'dhs1:'
 const store = (key: string) => {
   try {
     const own = localStorage.getItem(prefix + key)
@@ -53,16 +57,19 @@ const read = (key: string): State | undefined => {
 function previousEdition(): State | undefined {
   if (lanesMode && location.protocol === 'file:') {
     try {
-      for (const key of workshopMode
-        ? ['dhs5:auto', 'dhs4:auto', 'dhs3:auto', 'dhs1:auto']
-        : expressMode
-          ? ['dhs4:auto', 'dhs3:auto', 'dhs1:auto']
-          : ['dhs3:auto', 'dhs1:auto']) {
+      for (const key of voyageMode
+        ? ['dhs6:auto', 'dhs5:auto', 'dhs4:auto', 'dhs3:auto', 'dhs1:auto']
+        : workshopMode
+          ? ['dhs5:auto', 'dhs4:auto', 'dhs3:auto', 'dhs1:auto']
+          : expressMode
+            ? ['dhs4:auto', 'dhs3:auto', 'dhs1:auto']
+            : ['dhs3:auto', 'dhs1:auto']) {
         const prev = JSON.parse(localStorage.getItem(key) || 'null')
         if (
           prev?.version === 1 &&
           prev.street &&
-          !prev.workshop &&
+          !prev.voyage &&
+          (!prev.workshop || voyageMode) &&
           (!prev.rail || (workshopMode && !prev.rail.daily)) &&
           (!prev.lanes || expressMode) &&
           Array.isArray(prev.bag) &&
@@ -117,7 +124,7 @@ function write(key: string, data: string) {
 }
 let timer = 0
 function notify(msg: string) {
-  const heading = el('panels').querySelector<HTMLElement>('.mill .head h2')
+  const heading = el('panels').querySelector<HTMLElement>('.mill .head h2, .road-dialog .head h2')
   if (heading && heading.offsetWidth) {
     const label = heading.closest('[role="dialog"]')!.getAttribute('aria-label')!
     clearTimeout(timer)
@@ -182,6 +189,7 @@ function render() {
     (s ? 'inside' : 'outside') + (map ? ' map' : '') + (v.placing >= 0 ? ' placing' : '')
   if (lanesMode) el('game').classList.add('lanes')
   if (expressMode) el('game').classList.add('express')
+  if (voyageMode) el('game').classList.add('roving')
   if (workshopMode) el('game').classList.add('kiln')
   if (v.outing) el('game').classList.add('outing')
   if (v.draft) el('game').classList.add('designing')
@@ -242,7 +250,11 @@ function changed(next: State, type: string, mine: boolean, by = v.id) {
   v.s = next
   auto()
   const expired =
-    v.outing && (!next.energy || next.visited.includes(v.outing.place) || before?.day !== next.day)
+    v.outing &&
+    (!next.energy ||
+      next.visited.includes(v.outing.place) ||
+      before?.day !== next.day ||
+      (V.distant(v.outing.place) && next.voyage?.last === next.day))
   if (expired || next.mode !== 'open' || before?.day !== next.day) {
     v.outing = undefined
     v.draft = undefined
@@ -253,6 +265,15 @@ function changed(next: State, type: string, mine: boolean, by = v.id) {
     v.draft = undefined
     v.modal = ''
   }
+  if (type === 'journey' && mine && next.voyage?.pending) {
+    v.modal = 'roadEvent'
+    v.tab = 0
+  }
+  if (type === 'respondRoad' && v.modal === 'roadEvent') {
+    v.modal = next.voyage && V.secret(next.voyage) ? 'voyage' : ''
+    v.tab = v.modal ? 2 : 0
+  }
+  if (type === 'signal' && v.modal === 'voyage') v.tab = 2
   if (type === 'ride' && v.modal === 'express') v.tab = -1
   if (v.modal === 'crisis' && L.crisis(next)?.done) v.modal = ''
   if (type === 'night' || type === 'perk' || type === 'endless' || before?.day !== next.day) {
@@ -279,6 +300,7 @@ function changed(next: State, type: string, mine: boolean, by = v.id) {
   const achievement =
     next.lanes &&
     L.medals.find((_, k) => L.has(next.lanes!.badges, k) && !L.has(before?.lanes?.badges ?? 0, k))
+  if (type === 'journey' && mine && v.modal === 'roadEvent') return
   if (expired && !mine && next.mode === 'open' && before?.day === next.day)
     notify('队友已完成探索，店内物资已同步。')
   else if (type === 'forage' && next.mode === 'open')
@@ -289,15 +311,17 @@ function changed(next: State, type: string, mine: boolean, by = v.id) {
 }
 function single(s: State) {
   v.recipe = 0
-  v.s = workshopMode
-    ? W.begin(s, v.album)
-    : expressMode
-      ? X.enable(s, v.album)
-      : lanesMode
-        ? L.begin(s, v.album)
-        : import.meta.env.MODE === 'stories'
-          ? startStreet(s)
-          : s
+  v.s = voyageMode
+    ? V.begin(s, v.album)
+    : workshopMode
+      ? W.begin(s, v.album)
+      : expressMode
+        ? X.enable(s, v.album)
+        : lanesMode
+          ? L.begin(s, v.album)
+          : import.meta.env.MODE === 'stories'
+            ? startStreet(s)
+            : s
   if (v.s.lanes && !v.s.rail?.daily) {
     v.s = {
       ...v.s,
@@ -409,7 +433,8 @@ function connect(code: string, again = false, daily = false) {
             v.outing &&
             m.state.mode === 'open' &&
             m.state.energy &&
-            !m.state.visited.includes(v.outing.place))
+            !m.state.visited.includes(v.outing.place) &&
+            (!V.distant(v.outing.place) || m.state.voyage?.last !== m.state.day))
         )
           render()
         else open('')
@@ -460,6 +485,24 @@ function act(cmd: string) {
       document.documentElement.requestFullscreen().catch(() => notify('当前环境无法全屏'))
     else notify('请使用浏览器的全屏模式')
     return
+  }
+  if (v.s?.voyage) {
+    const s = v.s,
+      world = s.voyage!
+    if (type === 'voyage') return open('voyage', val === undefined ? 0 : i)
+    if (type === 'radio' && V.complete(world)) return play('radio')
+    if (type === 'roadEvent') return open(world.pending ? 'roadEvent' : 'voyage')
+    if (type === 'depart') {
+      if (!V.available(s, i)) return notify('今天暂时不能前往这里。')
+      v.where = i
+      v.outing = { place: i, mask: 0 }
+      v.modal = 'roam'
+      el('toast').classList.remove('show')
+      scene.keys.clear()
+      return render()
+    }
+    if (type === 'respondRoad' && world.pending) return operate(type, world.pending.card, i, { at: s.day })
+    if (type === 'lightRoad' || type === 'signal') return operate(type, i, undefined, { at: s.day })
   }
   if (expressMode) {
     if (v.s?.workshop) {
@@ -545,7 +588,7 @@ function act(cmd: string) {
     }
     if (v.outing) {
       const r = v.outing
-      if (type === 'abandon' || type === 'close') return open('visit')
+      if (type === 'abandon' || type === 'close') return open(V.distant(r.place) ? 'voyage' : 'visit')
       if (type === 'reach') return scene.field?.approach(i)
       if (type === 'collect' && !L.has(r.mask, i)) {
         if (L.size(r.mask) >= L.packSize(s, v.id)) return notify('背包满了，点已装入的物品可以放回。')
@@ -558,7 +601,8 @@ function act(cmd: string) {
         r.mask &= ~(1 << i)
         render()
       }
-      if (type === 'bring' && r.mask) return operate('forage', r.place, r.mask, { at: s.day })
+      if (type === 'bring' && r.mask)
+        return operate(V.distant(r.place) ? 'journey' : 'forage', r.place, r.mask, { at: s.day })
       return
     }
     if (type === 'design') {
@@ -743,6 +787,11 @@ document.addEventListener('keydown', (e) => {
     return
   }
   if (v.modal || v.placing >= 0 || v.s?.mode !== 'open') return
+  if (e.code === 'KeyG' && v.s?.voyage) {
+    enable()
+    act(v.s.voyage.pending ? 'roadEvent' : V.secret(v.s.voyage) ? 'voyage:2' : 'voyage')
+    return
+  }
   if (e.code === 'KeyB' && v.s?.workshop) {
     enable()
     act('workshop')

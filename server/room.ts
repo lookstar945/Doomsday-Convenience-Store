@@ -1,4 +1,5 @@
 import { apply, fresh, type State } from '../src/rules.ts'
+import * as V from '../src/voyage.ts'
 export type Seat = { id: number; name: string; x: number; y: number; token: string }
 export type Room = { state: State; seats: Seat[]; updated: number }
 export interface Wire {
@@ -83,7 +84,7 @@ export class Table {
       if (m.away === -1) this.away.delete(ws)
       else if (
         m.away >= 0 &&
-        m.away < 4 &&
+        (m.away < 4 || V.available(s, m.away)) &&
         s.energy &&
         s.mode === 'open' &&
         !s.visited.includes(m.away) &&
@@ -110,7 +111,11 @@ export class Table {
           conn.close()
         }
       const s = this.room.state
-      if (s.lanes && (s.lanes.jobs[m.remove] !== -1 || (s.rail?.votes[m.remove] ?? -1) >= 0)) {
+      const letter = s.voyage?.pending
+      const handover = letter && letter.actor === m.remove
+      if (s.lanes && (handover || s.lanes.jobs[m.remove] !== -1 || (s.rail?.votes[m.remove] ?? -1) >= 0)) {
+        // A replacement in this seat did not bring the letter back.
+        if (handover) letter.actor = 0
         s.lanes.jobs[m.remove] = -1
         if (s.rail) s.rail.votes[m.remove] = -1
         s.rev++
@@ -122,9 +127,18 @@ export class Table {
     } else if (m?.action) {
       if (
         p.id !== 0 &&
-        ['night', 'perk', 'endless', 'fire', 'ride', 'route', 'bench', 'acceptOrder'].includes(
-          m.action.type,
-        )
+        [
+          'night',
+          'perk',
+          'endless',
+          'fire',
+          'ride',
+          'route',
+          'bench',
+          'acceptOrder',
+          'lightRoad',
+          'signal',
+        ].includes(m.action.type)
       ) {
         this.send(ws, { err: '这项操作需由房主决定。' })
         return false
@@ -144,7 +158,8 @@ export class Table {
           !next.energy ||
           next.mode !== 'open' ||
           next.day !== this.room.state.day ||
-          next.visited.includes(place)
+          next.visited.includes(place) ||
+          (V.distant(place) && next.voyage?.last === next.day)
         )
           this.away.delete(conn)
       this.room.state = next

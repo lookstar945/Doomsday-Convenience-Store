@@ -2,12 +2,14 @@ import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 import { mkdirSync } from 'node:fs'
-const url = 'http://127.0.0.1:4180/'
+const voyage = process.argv.includes('--voyage')
+const output = voyage ? 'test-results/voyage-shop-' : 'test-results/workshop-'
+const prefix = voyage ? 'dhs7:' : 'dhs6:'
+const url = voyage ? 'http://127.0.0.1:4182/' : 'http://127.0.0.1:4180/'
 const desktop = { width: 1360, height: 768 },
   phone = { width: 375, height: 812 },
   wide = { width: 844, height: 390 }
-const old = pathToFileURL('末日小卖部-雪夜专列试玩.html').href
-const offline = pathToFileURL('末日小卖部-灯火工坊试玩.html').href
+const offline = pathToFileURL(voyage ? '末日小卖部-四季远行试玩.html' : '末日小卖部-灯火工坊试玩.html').href
 const browser = await chromium.launch(),
   errors = []
 mkdirSync('test-results', { recursive: true })
@@ -28,11 +30,11 @@ const open = async (where = url, viewport = desktop) => {
 }
 const el = (p, id, root = '') => p.locator(root + ' [data-a="' + id + '"]').first()
 const go = (p, id, root) => el(p, id, root).click()
-const key = (p, id = 'auto') => p.evaluate((k) => JSON.parse(localStorage.getItem('dhs6:' + k)), id)
+const key = (p, id = 'auto') => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), prefix + id)
 const close = (p) => go(p, 'close', '#panels')
 async function snap(p, name) {
   await p.waitForTimeout(250)
-  await p.screenshot({ path: 'test-results/workshop-' + name + '.jpg', quality: 94 })
+  await p.screenshot({ path: output + name + '.jpg', quality: 94 })
   const problem = await p
     .locator(
       '.mill .content,.formula,.ticket,.mill-grid,.mill-card,.mill-studio,.mill-actions,.duty-tags,.menu,.stats,.goalbar,.content .tabs',
@@ -135,7 +137,7 @@ async function festival() {
   s.workshop.level = 2
   s.levels = [2, 2, 2, 2, 3]
   s.district = 6
-  await p.evaluate((data) => localStorage.setItem('dhs6:auto', JSON.stringify(data)), s)
+  await p.evaluate(([k, data]) => localStorage.setItem(k, JSON.stringify(data)), [prefix + 'auto', s])
   await p.reload()
   await go(p, 'continue')
   await snap(p, 'late')
@@ -276,7 +278,7 @@ try {
   assert.deepEqual(errors, [])
 } catch (e) {
   for (const [i, c] of browser.contexts().entries())
-    await c.pages()[0]?.screenshot({ path: 'test-results/workshop-error' + i + '.jpg' })
+    await c.pages()[0]?.screenshot({ path: output + 'error' + i + '.jpg' })
   throw e
 } finally {
   await browser.close()

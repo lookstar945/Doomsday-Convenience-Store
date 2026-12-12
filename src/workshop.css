@@ -851,14 +851,14 @@
   font-size: 0.83em;
   text-align: center;
 }
-.kiln .mill .head .mill-feedback {
+.kiln :is(.mill, .road-dialog) .head .mill-feedback {
   font-size: 1em;
   line-height: 1.34;
   letter-spacing: 0.01em;
   color: #ffe094;
 }
 @media (max-width: 700px) {
-  .kiln .mill .head .mill-feedback {
+  .kiln :is(.mill, .road-dialog) .head .mill-feedback {
     font-size: 0.96em;
   }
   .mill .mill-margin {

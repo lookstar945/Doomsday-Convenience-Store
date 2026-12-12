@@ -213,7 +213,12 @@ function market(s: R.State) {
         b = W.quote(s, i, tomorrow, true)
       const delta = b.pay - a.pay
       const signal = delta > 0 ? '↑ ' + delta : delta < 0 ? '↓ ' + Math.abs(delta) : '持平'
-      const effect = [a.weather ? '天气 +3' : '', a.bonus ? '商人 +5' : '', a.drop ? '饱和 −' + a.drop : '']
+      const effect = [
+        a.seasonal ? '当季 +3' : '',
+        a.weather ? '天气 +3' : '',
+        a.bonus ? '商人 +5' : '',
+        a.drop ? '饱和 −' + a.drop : '',
+      ]
         .filter(Boolean)
         .join('　')
       return btn(

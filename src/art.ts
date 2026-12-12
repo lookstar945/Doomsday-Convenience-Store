@@ -2,7 +2,9 @@ import atlas from './frames.json'
 import { routes } from './lanes'
 import type { State } from './rules'
 export type Sheet = keyof typeof atlas
-export const workshopMode = import.meta.env.MODE === 'workshop'
+import * as V from './voyage'
+export const voyageMode = import.meta.env.MODE === 'voyage'
+export const workshopMode = voyageMode || import.meta.env.MODE === 'workshop'
 export const expressMode = workshopMode || import.meta.env.MODE === 'express'
 const expanded = expressMode || import.meta.env.MODE === 'lanes'
 const atlases = (Object.keys(atlas) as Sheet[]).filter((k) =>
@@ -10,6 +12,7 @@ const atlases = (Object.keys(atlas) as Sheet[]).filter((k) =>
 )
 export const pictures = [
   'title',
+  ...(voyageMode ? ['voyage', ...V.places.map((p) => p.scene)] : []),
   ...(workshopMode ? ['workshop'] : []),
   ...(expressMode ? ['express'] : []),
   'town',

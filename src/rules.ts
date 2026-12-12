@@ -15,6 +15,8 @@ import * as chapter from './episodes.ts'
 import * as L from './lanes.ts'
 import * as X from './express.ts'
 import * as W from './workshop.ts'
+import * as V from './voyage.ts'
+import * as S from './seasons.ts'
 import { drawIndex, extraLetters } from './letters.ts'
 export const goods = [
   '罐头',
@@ -82,7 +84,7 @@ export const lines = [
   '河对岸的枇杷熟了，下回给你兜两颗。',
   '我那盏灯骨架结实，最不怕风吹。',
 ]
-export const places = ['旧车站', '屋顶菜园', '水塔', '修车厂']
+export const places = ['旧车站', '屋顶菜园', '水塔', '修车厂', ...V.places.map((p) => p.name)]
 export const facilities = [
   ['集雨桶', 'water', '每晚收集净水，雨天多 1 瓶'],
   ['小菜圃', 'food', '每晚收获罐头，每级 1 份'],
@@ -176,6 +178,7 @@ export type State = {
   lanes?: L.Lanes
   rail?: X.Railway
   workshop?: W.Workshop
+  voyage?: V.Voyage
   version: 1
   street?: Street
   rev: number
@@ -220,6 +223,7 @@ export function sky(s: State) {
   if (s.day % 7 === 0) return 5
   if (X.active(s) && (s.day === s.rail!.start || X.deadline(s))) return 7
   if (chapter.legacyDay(s) || s.day <= 7) return rand(s, 4, 5)
+  if (S.active(s)) return S.weather(s, rand(s, 4, 8))
   const w = rand(s, 4, 7)
   return w >= 5 ? w + 1 : w
 }
@@ -277,7 +281,8 @@ export const threat = (s: State) =>
       3 * Number(s.district >= 6) -
       awning(s) -
       chapter.stormGuard(s) -
-      perk(s, 18),
+      perk(s, 18) -
+      Number(S.built(s, 3)),
   )
 export const shortage = (s: State) => need(s).reduce((a, n, i) => a + Math.max(0, n - count(s, i)), 0)
 export const damage = (s: State) => shortage(s) + threat(s) + Number(s.cash < fees(s)) + X.lateDamage(s)
@@ -367,6 +372,8 @@ export const trip = (s: State, i: number) => {
   const item = [rand(s, 90, 3), 0, 1, 2][i]
   const amount =
     (i === 0 ? 2 : 3) +
+    S.boost(s, i) +
+    Number(s.voyage?.signal === 0 && !s.visited.some((k) => k < 4)) +
     rand(s, 51 + i, 2) +
     perk(s, 1) +
     Number(i === 1 && sky(s) === 1) +
@@ -498,6 +505,7 @@ function morning(s: State) {
   }
   s.stock = s.bag.map((_, i) => quota(i))
   W.morning(s)
+  V.morning(s, goods)
   s.total =
     4 + s.levels[3] + perk(s, 5) + Number(s.day >= 5) + Number(s.day >= 12) + chapter.extraCustomer(s)
   s.mode = s.day === perkDay && options(s).length ? 'perk' : 'open'
@@ -521,7 +529,7 @@ function night(s: State) {
   s.cash = Math.max(0, s.cash - fees(s))
   if (broke) s.hired.fill(false)
   s.report = `第 ${s.day} 天 · 成交 ${s.sold} 单，收入 ${s.income} 币。${loss ? '店况 −' + loss + '。' : '平安过夜。'}${broke ? '欠薪，伙计离开了。' : ''}${products.some(Boolean) ? '夜间产出 ' + products.join(' / ') + '（食・水・件）。' : ''}`
-  s.report += X.closeDay(s) + W.closeDay(s)
+  s.report += X.closeDay(s) + W.closeDay(s) + V.closeDay(s)
   if (!s.hp) {
     s.mode = 'lost'
     return
@@ -557,6 +565,15 @@ export function apply(prev: State, a: Action, actor = 0): State | null {
   } else if (s.mode !== 'open') return null
   else
     switch (a.type) {
+      case 'journey':
+      case 'respondRoad':
+      case 'signal':
+      case 'lightRoad': {
+        const text = V.act(s, a, actor, sky(s), goods, (k, n) => use(s, k, n))
+        if (!text) return null
+        msg = text
+        break
+      }
       case 'route':
       case 'bench':
       case 'craft':

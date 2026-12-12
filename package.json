@@ -20,6 +20,10 @@
     "start:workshop": "tsx server/index.ts --workshop",
     "lan:workshop": "tsx server/index.ts --workshop --lan",
     "test:workshop": "node tests/workshop.mjs",
+    "build:voyage": "tsc --noEmit && vite build --mode voyage --outDir dist-voyage && node build-offline.mjs --voyage",
+    "start:voyage": "tsx server/index.ts --voyage",
+    "lan:voyage": "tsx server/index.ts --voyage --lan",
+    "test:voyage": "node tests/voyage.mjs",
     "test": "tsx --test tests/*.test.ts",
     "start": "tsx server/index.ts"
   },

@@ -17,8 +17,11 @@ import assert from 'node:assert/strict'
 import { begin, crisis, has, packSize } from '../src/lanes.ts'
 import * as X from '../src/express.ts'
 import * as W from '../src/workshop.ts'
+import * as V from '../src/voyage.ts'
 const daily = process.argv.includes('--daily')
-const workshop = !daily && process.argv.includes('--workshop')
+const voyage = !daily && process.argv.includes('--voyage')
+const travel = voyage && process.argv.includes('--travel')
+const workshop = voyage || (!daily && process.argv.includes('--workshop'))
 const runShop = workshop && !process.argv.includes('--no-craft')
 const rail = workshop || daily || process.argv.includes('--express')
 const dispatch = rail && !process.argv.includes('--ignore')
@@ -30,15 +33,17 @@ const policies = {
   explorer: [9, 24, 1, 29, 25, 6, 23, 21, 18],
 }
 function play(seed: number, policy: keyof typeof policies) {
-  let s = workshop
-    ? W.begin(fresh(seed))
-    : daily
-      ? X.challenge(fresh(seed))
-      : rail
-        ? X.enable(fresh(seed))
-        : lanes
-          ? begin(fresh(seed))
-          : startStreet(fresh(seed))
+  let s = voyage
+    ? V.begin(fresh(seed))
+    : workshop
+      ? W.begin(fresh(seed))
+      : daily
+        ? X.challenge(fresh(seed))
+        : rail
+          ? X.enable(fresh(seed))
+          : lanes
+            ? begin(fresh(seed))
+            : startStreet(fresh(seed))
   const start = s.day
   let survived7 = false,
     visits = 0
@@ -150,6 +155,25 @@ function play(seed: number, policy: keyof typeof policies) {
         : undefined
     if (plan && plan.task < 4 && policy !== 'trade') act('trip', plan.task, 0)
     if (plan?.task === 5 && count(s, 0) > need(s)[0]) act('cat')
+    if (travel && (day === 1 || day === 8 || day === 18 || day % 5 === 0)) {
+      // Try new destinations first, then cover tonight's most urgent supply.
+      const routes = V.places
+        .map((p, k) => ({
+          i: k + 4,
+          priority: need(s)[p.item] - count(s, p.item) + (V.found(s, k) ? 0 : 100),
+        }))
+        .filter((r) => V.available(s, r.i))
+        .sort((a, b) => b.priority - a.priority)
+      if (routes.length) {
+        assert(act('journey', routes[0].i, 9))
+        const id = s.voyage!.pending!.card,
+          c = V.tales[id]
+        const spare =
+          c.item < 0 ? s.cash > c.cost + 75 : count(s, c.item) - c.cost >= (need(s)[c.item] ?? 0) + 2
+        assert(act('respondRoad', id, policy === 'neighbors' && spare ? 0 : 1))
+        if (V.secret(s.voyage!)) assert(act('signal', policy === 'explorer' ? 1 : 0))
+      }
+    }
     const priority = need(s).map((n, i) => ({ i: i + 1, value: n - count(s, i) }))
     if (policy === 'explorer') for (const p of priority) if (trip(s, p.i).bonusGoods) p.value += 2
     priority.sort((a, b) => b.value - a.value)
@@ -213,6 +237,8 @@ function play(seed: number, policy: keyof typeof policies) {
     return r && s.day >= r.day + 2
   }).length
   return {
+    trips: s.voyage?.visits.reduce((a, b) => a + b, 0) ?? 0,
+    finished: s.voyage && s.voyage.signal >= 0,
     workshop: s.workshop,
     truckDays,
     days: s.record,
@@ -238,6 +264,9 @@ for (const strategy of Object.keys(policies) as (keyof typeof policies)[]) {
   console.log(
     strategy,
     JSON.stringify({
+      voyage: voyage
+        ? { trips: avg(runs.map((r) => r.trips)), endings: runs.filter((r) => r.finished).length }
+        : undefined,
       workshop: workshop
         ? {
             truckDays: avg(runs.map((r) => r.truckDays)),

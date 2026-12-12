@@ -1,0 +1,815 @@
+/* The route book uses the shop's walnut frame and an enamel blue ticket stamp. */
+#game.roving button.jade {
+  background: linear-gradient(168deg, #347b71, #154345 82%);
+  color: #fff0bd;
+  border-color: #ebbd70;
+  text-shadow: 0 1px 1px #0f1a2b;
+}
+.roving .season-mini {
+  font-size: 0.8em;
+  font-style: normal;
+  border: 1px solid;
+  padding: 0.02em 0.21em;
+  border-radius: 3px;
+  vertical-align: 1px;
+}
+.roving .far-btn .ico {
+  height: 1.68em;
+  width: 1.68em;
+  margin: -0.12em 0;
+}
+.roving .beyond {
+  position: absolute;
+  top: 47%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.roving .beyond button {
+  letter-spacing: 0.12em;
+  font-size: 1.1em;
+  min-height: 3.35em;
+  padding: 0.58em 1.12em;
+}
+.roving .beyond .ico {
+  width: 1.9em;
+  height: 1.9em;
+}
+.roving .popup.road-dialog {
+  width: min(95vw, 52em);
+  max-height: 94dvh;
+}
+.roving .popup.road-dialog.encounter {
+  width: min(95vw, 37em);
+}
+.road-dialog .head {
+  padding: 0.5em 1em 0.6em;
+}
+.roving .road-dialog .content {
+  padding: 1em 1.18em 1.2em;
+}
+.road-dialog .tabs {
+  margin: 0.32em 0 0.6em;
+  gap: 0;
+}
+.road-dialog .tabs button {
+  font-size: 1.03em;
+  letter-spacing: 0.07em;
+}
+.valley,
+.scenery,
+.encounter-scene {
+  position: relative;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  overflow: hidden;
+}
+.valley,
+.encounter-scene {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 0.75em 1.2em;
+  color: #ffefcc;
+  text-shadow: 0 2px 2px #0d132d;
+  min-height: 7.65em;
+  border: 2px solid #864a24;
+  border-radius: 7px;
+  box-shadow:
+    0 2px #fff9d7,
+    inset 0 0 0 1px #fff2b94f;
+}
+.valley {
+  background-position: 60% 68%;
+  gap: 0.1em;
+}
+.valley > div {
+  display: flex;
+  align-items: center;
+  gap: 0.36em;
+  font-size: 0.9em;
+  font-weight: 650;
+}
+.valley strong {
+  font-size: 1.66em;
+  letter-spacing: 0.055em;
+}
+.valley b {
+  letter-spacing: 0.14em;
+  margin-right: 1.2em;
+  border-bottom: 1px solid;
+  font-size: 1.12em;
+}
+.valley .ico {
+  width: 1.45em;
+  height: 1.45em;
+}
+.road-dialog small,
+.trail-result small {
+  display: block;
+  line-height: 1.52;
+}
+.journey-notice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 0.94em;
+  color: #67442c;
+  margin: 0.56em 0 0.85em;
+}
+.journey-notice button {
+  padding: 0.5em 1.2em;
+}
+.destinations {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9em;
+}
+.destination,
+.station-paper,
+.memo-place,
+.post-book {
+  background: linear-gradient(160deg, #fff8e1, #ffedc8 86%);
+  border: 1px solid #bd884e;
+  border-radius: 8px;
+  box-shadow:
+    0 2px #ad713d8f,
+    inset 0 0 0 2px #fffceb,
+    inset 0 0 0 4px #eac387;
+  overflow: hidden;
+}
+.destination {
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+}
+.scenery {
+  display: flex;
+  align-items: flex-end;
+  min-height: 8.4em;
+  background-position: 50% top;
+  border-radius: 4px 4px 0 0;
+}
+.scenery:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 32%, #15152b17 46%, #141323ed);
+}
+.scenery b {
+  position: relative;
+  padding: 0.53em 0.68em;
+  color: #fff2cb;
+  font-size: 1.25em;
+  letter-spacing: 0.11em;
+  text-shadow: 0 2px 0 #341e19;
+}
+.scenery span {
+  position: absolute;
+  right: 0.52em;
+  top: 0.57em;
+  color: #ffe3a6;
+  background: #19151be3;
+  border: 1px solid #efc880;
+  border-radius: 4px;
+  font-size: 0.79em;
+  font-weight: 700;
+  padding: 0.12em 0.54em;
+  z-index: 1;
+}
+.shut .scenery {
+  filter: saturate(0.75);
+}
+.dest-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.66em;
+  padding: 0.78em 0.73em 0.97em;
+}
+.dest-copy p {
+  font-size: 0.89em;
+  line-height: 1.6;
+  color: #5c351e;
+}
+.route-loot,
+.route-loot span,
+.route-loot b,
+.ink-tag,
+.route-tip,
+.station-head,
+.road-bill,
+.route-actions,
+.season-strip,
+.postmark,
+.route-subhead,
+.memo-pieces,
+.clue-line,
+.encounter-choices,
+.road-payout {
+  display: flex;
+  gap: 0.75em;
+  align-items: center;
+}
+.route-loot {
+  margin-top: auto;
+  justify-content: space-between;
+  border-top: 1px dashed #be8945;
+  padding-top: 0.64em;
+  font-size: 0.84em;
+  gap: 0.12em;
+}
+.route-loot b,
+.route-loot span {
+  gap: 0.28em;
+  white-space: nowrap;
+}
+.route-loot .ico.tile {
+  width: 1.87em;
+  height: 1.87em;
+}
+.ink-tag {
+  font-weight: 700;
+  color: #326658;
+  gap: 0.52em;
+  line-height: 1.46;
+  font-size: 0.86em;
+}
+.ink-tag.signed {
+  color: #8b421c;
+}
+.dest-copy > button {
+  padding: 0.66em 0.3em;
+  letter-spacing: 0.065em;
+}
+.dest-copy button:disabled {
+  opacity: 0.75;
+}
+.route-tip,
+.route-subhead {
+  font-size: 0.91em;
+  color: #694027;
+}
+.route-tip {
+  margin-top: 0.98em;
+  padding: 0 0.37em;
+}
+.route-tip button {
+  margin-left: auto;
+  padding: 0.5em 0.77em;
+  font-size: 0.95em;
+}
+.route-tip > .ico {
+  width: 1.9em;
+  height: 1.9em;
+}
+.season-strip {
+  align-items: stretch;
+  gap: 0.58em;
+  margin: 1em 0;
+}
+.month {
+  flex: 1;
+  padding: 0.65em 0.45em;
+  border: 1px solid #c89553;
+  border-radius: 6px;
+  text-align: center;
+  background: #edd6aa;
+  font-size: 0.93em;
+}
+.month.active {
+  background: #1f5455;
+  color: #fff3c9;
+  border-color: #0c383f;
+  box-shadow: inset 0 0 0 2px #fae39987;
+}
+.month.active small {
+  color: #ffe3a2;
+}
+.station-paper,
+.post-book {
+  padding: 1.12em 1.25em;
+}
+.station-head > .ico.tile {
+  width: 4.4em;
+  height: 4.4em;
+}
+.station-head strong,
+.signal-text strong {
+  font-size: 1.4em;
+  letter-spacing: 0.08em;
+  color: #74341b;
+}
+.station-head small {
+  font-size: 1em;
+}
+.station-paper > p,
+.signal-text p,
+.encounter p {
+  margin: 0.7em 0;
+  line-height: 1.75;
+}
+.road-bill {
+  border-block: 1px dashed #bd813e;
+  margin: 0.75em 0;
+  padding: 0.72em 0;
+  justify-content: space-between;
+  gap: 0.3em;
+}
+.road-bill > span {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38em;
+  font-size: 0.92em;
+}
+.road-bill > span + span {
+  border-left: 1px solid #b77b3c6b;
+}
+.road-bill .ico {
+  width: 1.96em;
+  height: 1.96em;
+}
+.route-actions {
+  margin: 0.9em 0 0.22em;
+  gap: 1em;
+}
+.route-actions > button,
+.encounter-choices button {
+  flex: 1;
+  white-space: normal;
+}
+.season-note,
+.trail-result {
+  margin-top: 1em;
+  padding: 0.65em 0.84em;
+  font-size: 0.94em;
+  color: #623d23;
+  background: #b777311a;
+  border-block: 1px dashed #bb844a;
+}
+.season-note .ico {
+  width: 1.82em;
+  height: 1.82em;
+  margin-right: 0.3em;
+}
+.post-book {
+  margin-top: 0.87em;
+}
+.route-subhead {
+  font-size: 1em;
+  font-weight: 700;
+}
+.route-subhead span {
+  margin-left: auto;
+  font-size: 0.92em;
+  color: #995222;
+}
+.route-subhead .ico {
+  width: 1.9em;
+  height: 1.9em;
+}
+.postmark {
+  padding: 0.7em 0;
+  border-bottom: 1px dashed #bd813e9e;
+  color: #825a39;
+}
+.postmark.known {
+  color: #255851;
+}
+.postmark > .ico.tile {
+  width: 2.28em;
+  height: 2.28em;
+}
+.postmark:not(.known) > .ico {
+  filter: grayscale(0.8);
+  opacity: 0.55;
+}
+.postmark small {
+  font-size: 0.9em;
+}
+.signal-text {
+  padding-top: 0.82em;
+}
+.signal-text button small {
+  color: inherit;
+  font-weight: 500;
+  margin-top: 0.29em;
+  font-size: 0.84em;
+}
+.memo-place {
+  margin-top: 0.66em;
+  padding: 0.7em 1em 0.8em;
+}
+.memo-pieces {
+  align-items: stretch;
+  margin-top: 0.49em;
+}
+.memo-pieces > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.08em;
+  font-size: 0.92em;
+  min-height: 5em;
+  text-align: center;
+}
+.memo-pieces > div + div {
+  border-left: 1px dashed #bd824ba6;
+}
+.memo-pieces .portrait.tile {
+  width: 3.1em;
+  height: 3.1em;
+  margin: 0;
+}
+.memo-pieces .unknown {
+  color: #906340;
+}
+.memo-pieces .unknown .ico {
+  width: 2.35em;
+  height: 2.35em;
+  filter: sepia(0.75);
+  opacity: 0.75;
+}
+.encounter-scene {
+  min-height: 9em;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: flex-end;
+  gap: 1em;
+  background-position: 50% 21%;
+  padding: 0.94em;
+}
+.encounter-scene strong {
+  font-size: 1.44em;
+  letter-spacing: 0.08em;
+}
+.encounter-scene small {
+  color: #ffe7b8;
+  font-weight: 650;
+  font-size: 0.96em;
+}
+.encounter-scene .portrait.tile {
+  width: 4.7em;
+  height: 4.7em;
+  background: #f9d89d;
+  border-radius: 50%;
+  margin: 0;
+  box-shadow:
+    0 0 0 2px #9c5823,
+    0 0 0 3px #ffe1a6;
+}
+.road-payout {
+  margin-top: 0.66em;
+  color: #753d1d;
+  font-size: 0.91em;
+}
+.road-payout b {
+  background: #774029;
+  color: #fff0cb;
+  border-radius: 4px;
+  flex: none;
+  padding: 0.1em 0.4em;
+}
+.clue-line {
+  margin: 0.7em 0;
+  padding: 0.61em 0.72em;
+  background: #376a5d18;
+  color: #1e5148;
+  border: 1px dashed #41796e;
+  border-radius: 6px;
+  line-height: 1.6;
+  font-size: 0.94em;
+}
+.clue-line > .ico.tile {
+  width: 2.35em;
+  height: 2.35em;
+}
+.encounter-choices {
+  align-items: stretch;
+  gap: 0.9em;
+}
+.encounter-choices button {
+  padding: 0.8em 0.5em;
+  gap: 0.43em;
+}
+.encounter-choices button .ico {
+  width: 1.82em;
+  height: 1.82em;
+}
+.encounter-choices button small {
+  color: inherit;
+  font-size: 0.82em;
+  margin-top: 0.34em;
+}
+.encounter .reply-tip {
+  margin-top: 1.2em;
+  text-align: center;
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  .roving:has(.far-btn) .goalbar .shop-rank {
+    display: none;
+  }
+  .roving .beyond button {
+    font-size: 12px;
+    min-height: 3em;
+    padding: 0.5em 0.88em;
+    letter-spacing: 0;
+  }
+  .roving .beyond .ico {
+    width: 1.44em;
+    height: 1.44em;
+  }
+  .roving .season-mini {
+    font-size: 0.78em;
+  }
+  .roving [data-screen='help'] .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+.roving .mill-rate b small {
+  white-space: normal;
+}
+@media (max-width: 740px) and (orientation: portrait) and (min-aspect-ratio: 54/100) {
+  .roving:has(.far-btn) .goalbar .mini > .ico {
+    display: none;
+  }
+  .roving:has(.far-btn) .goalbar {
+    gap: 0.45em;
+    max-width: 57vw;
+  }
+}
+@media (max-width: 730px) {
+  .roving .popup.road-dialog {
+    font-size: 13px;
+  }
+  .roving .road-dialog .content {
+    padding: 0.82em 0.93em 1.12em;
+  }
+  .road-dialog .tabs button {
+    letter-spacing: 0;
+    padding-block: 0.71em;
+    font-size: 1em;
+  }
+  .valley {
+    min-height: 7em;
+    padding: 0.61em 0.85em;
+    background-position: 67% 67%;
+  }
+  .valley strong {
+    font-size: 1.34em;
+  }
+  .valley > div {
+    font-size: 0.86em;
+  }
+  .valley b {
+    margin-right: 0.46em;
+  }
+  .destinations {
+    grid-template-columns: 1fr;
+    gap: 0.72em;
+  }
+  .destination {
+    display: grid;
+    grid-template-columns: 39% 1fr;
+  }
+  .scenery {
+    background-position: 51% top;
+    border-radius: 5px 0 0 5px;
+    min-height: 8.65em;
+  }
+  .scenery b {
+    padding: 0.7em 0.46em;
+    letter-spacing: 0.02em;
+    font-size: 1.07em;
+  }
+  .scenery span {
+    right: auto;
+    left: 0.48em;
+  }
+  .dest-copy {
+    padding: 0.52em 0.62em 0.69em;
+    gap: 0.38em;
+  }
+  .dest-copy p {
+    display: none;
+  }
+  .dest-copy > button {
+    padding: 0.62em 0.25em;
+    font-size: 0.96em;
+  }
+  .route-loot {
+    margin: 0;
+    padding: 0.12em 0 0.3em;
+    border-top: 0;
+    border-bottom: 1px dashed #b77833;
+  }
+  .route-loot .ico.tile {
+    width: 1.58em;
+    height: 1.58em;
+  }
+  .ink-tag {
+    font-size: 0.88em;
+  }
+  .journey-notice {
+    font-size: 0.92em;
+    line-height: 1.5;
+  }
+  .route-tip {
+    gap: 0.34em;
+    font-size: 0.9em;
+    line-height: 1.48;
+  }
+  .route-tip button {
+    padding: 0.68em 0.52em;
+  }
+  .route-tip .ico {
+    display: none;
+  }
+  .season-strip {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.54em;
+  }
+  .month {
+    padding: 0.49em 0.21em;
+  }
+  .station-paper,
+  .post-book {
+    padding: 1em;
+  }
+  .road-bill {
+    align-items: stretch;
+  }
+  .road-bill span {
+    flex-direction: column;
+    gap: 0.14em;
+  }
+  .station-head > .ico.tile {
+    width: 3.6em;
+    height: 3.6em;
+  }
+  .station-head strong,
+  .signal-text strong {
+    font-size: 1.24em;
+  }
+  .route-actions {
+    gap: 0.85em;
+  }
+  .route-actions button {
+    min-height: 3.1em;
+    padding: 0.6em 0.3em;
+  }
+  .signal-text .route-actions,
+  .encounter-choices {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .encounter-choices button {
+    text-align: left;
+    justify-content: flex-start;
+    gap: 0.88em;
+    padding: 0.75em 1em;
+  }
+  .encounter-choices button small {
+    margin: 0.11em 0 0;
+    font-size: 0.92em;
+  }
+  .memo-pieces {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6em;
+  }
+  .memo-pieces > div:nth-child(3) {
+    border-left: 0;
+  }
+  .encounter-scene {
+    min-height: 8.5em;
+  }
+  .encounter-scene .portrait.tile {
+    width: 3.92em;
+    height: 3.92em;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .roving .popup.road-dialog {
+    font-size: 12px;
+  }
+  .roving .road-dialog .head {
+    padding: 0.28em 0.88em 0.4em;
+  }
+  .roving .road-dialog .content {
+    padding: 0.68em 1.04em 0.86em;
+  }
+  .roving .valley {
+    min-height: 3.4em;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 1.28em;
+    padding: 0.42em 0.84em;
+  }
+  .roving .valley strong {
+    font-size: 1.06em;
+  }
+  .roving .valley b {
+    margin-right: 0.22em;
+  }
+  .road-dialog .tabs {
+    margin: 0;
+  }
+  .road-dialog .tabs button {
+    padding: 0.46em 0.25em;
+  }
+  .journey-notice {
+    margin: 0.38em 0 0.57em;
+  }
+  .dest-copy p {
+    display: none;
+  }
+  .scenery {
+    min-height: 5.1em;
+  }
+  .scenery b {
+    padding: 0.46em 0.57em;
+    font-size: 1.13em;
+  }
+  .route-loot {
+    padding: 0;
+    border: 0;
+  }
+  .dest-copy {
+    gap: 0.3em;
+    padding: 0.44em 0.6em 0.77em;
+  }
+  .dest-copy button {
+    padding: 0.52em 0.22em;
+  }
+  .route-tip {
+    margin-top: 0.7em;
+  }
+  .roving .beyond button {
+    font-size: 12px;
+    min-height: 2.7em;
+  }
+}
+@media (max-width: 355px) {
+  .roving .popup.road-dialog {
+    font-size: 12px;
+  }
+  .roving .route-loot span .ico {
+    display: none;
+  }
+  .roving .dest-copy {
+    padding-inline: 0.44em;
+  }
+}
+.route-subhead .radio-btn {
+  font-size: 0.86em;
+  padding: 0.45em 0.9em;
+  gap: 0.34em;
+}
+.route-subhead .radio-btn .ico {
+  width: 1.3em;
+  height: 1.3em;
+}
+@media (max-height: 870px) {
+  .road-dialog .content:has(.signal-text) .valley {
+    min-height: 3.9em;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 1.5em;
+  }
+  .road-dialog .content:has(.signal-text) .valley strong {
+    font-size: 1.13em;
+  }
+  .post-book:has(.signal-text) .postmark {
+    padding-block: 0.58em;
+  }
+}
+@media (max-width: 730px), (max-height: 650px) {
+  .road-dialog .content:has(.signal-text) .valley {
+    display: none;
+  }
+  .post-book:has(.signal-text) .route-subhead {
+    gap: 0.4em;
+  }
+  .post-book:has(.signal-text) .route-subhead > .ico {
+    display: none;
+  }
+}
+@media (max-width: 355px) {
+  .route-subhead .radio-btn {
+    padding: 0.55em;
+  }
+  .route-subhead .radio-btn .ico {
+    display: none;
+  }
+}

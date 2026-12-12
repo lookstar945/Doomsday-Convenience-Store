@@ -2,18 +2,23 @@ import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 import { mkdirSync } from 'node:fs'
-const workshop = process.argv.includes('--workshop')
+const voyage = process.argv.includes('--voyage')
+const workshop = voyage || process.argv.includes('--workshop')
 const express = workshop || process.argv.includes('--express')
-const url = workshop
-  ? 'http://127.0.0.1:4180/'
-  : express
-    ? 'http://127.0.0.1:4178/'
-    : 'http://127.0.0.1:4176/'
-const output = workshop
-  ? 'test-results/workshop-lanes-'
-  : express
-    ? 'test-results/express-lanes-'
-    : 'test-results/lanes-'
+const url = voyage
+  ? 'http://127.0.0.1:4182/'
+  : workshop
+    ? 'http://127.0.0.1:4180/'
+    : express
+      ? 'http://127.0.0.1:4178/'
+      : 'http://127.0.0.1:4176/'
+const output = voyage
+  ? 'test-results/voyage-lanes-'
+  : workshop
+    ? 'test-results/workshop-lanes-'
+    : express
+      ? 'test-results/express-lanes-'
+      : 'test-results/lanes-'
 const b = await chromium.launch(),
   errors = []
 const desktop = { width: 1360, height: 768 },
@@ -57,7 +62,7 @@ const snap = async (p, n, d = 200) => {
 const read = (p) =>
   p.evaluate(
     (key) => JSON.parse(localStorage.getItem(key)),
-    workshop ? 'dhs6:auto' : express ? 'dhs5:auto' : 'dhs4:auto',
+    voyage ? 'dhs7:auto' : workshop ? 'dhs6:auto' : express ? 'dhs5:auto' : 'dhs4:auto',
   )
 const sceneClick = async (p, x, y) => {
   const box = await p.locator('canvas').boundingBox()
@@ -296,11 +301,13 @@ async function roomCheck() {
 async function offlineCheck() {
   const prior = pathToFileURL('末日小卖部-人情冷暖试玩.html').href
   const file = pathToFileURL(
-    workshop
-      ? '末日小卖部-灯火工坊试玩.html'
-      : express
-        ? '末日小卖部-雪夜专列试玩.html'
-        : '末日小卖部-街巷寻宝试玩.html',
+    voyage
+      ? '末日小卖部-四季远行试玩.html'
+      : workshop
+        ? '末日小卖部-灯火工坊试玩.html'
+        : express
+          ? '末日小卖部-雪夜专列试玩.html'
+          : '末日小卖部-街巷寻宝试玩.html',
   ).href
   const p = await open(prior)
   const go = (id, scope) => click(p, id, scope)
@@ -324,6 +331,10 @@ async function offlineCheck() {
     }
     await go('importStory')
     const copied = await read(p)
+    if (voyage) {
+      assert(copied.voyage)
+      delete copied.voyage
+    }
     if (workshop) {
       assert(copied.workshop)
       delete copied.workshop

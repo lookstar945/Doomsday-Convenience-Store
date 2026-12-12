@@ -39,8 +39,24 @@ export function mute() {
     localStorage.setItem('shop-mute', muted ? 'yes' : 'no')
   } catch {}
 }
+let radioUntil = 0
 export function play(type = 'click') {
-  if (type === 'craft') {
+  if (type === 'radio') {
+    if (!audio || muted || document.hidden || audio.currentTime < radioUntil) return
+    radioUntil = audio.currentTime + 4.3
+    // The ferry, hillside and summit share a rising three-note station call.
+    const melody = [7, 12, 16, 19, 16, 12, 14, 16, 7, 12, 16, 21, 19, 14, 12]
+    melody.forEach((pitch, i) => {
+      const at = 0.22 + i * 0.24 + (i >= 8 ? 0.18 : 0)
+      note(pitch, 0.67, 0.052, at, 'triangle')
+      note(pitch + 12, 0.34, 0.01, at + 0.105)
+      if (i % 4 === 0) note(pitch - 12, 1.14, 0.031, at)
+    })
+  } else if (['signal', 'lightRoad', 'journey', 'respondRoad'].includes(type)) {
+    const tune =
+      type === 'signal' ? [12, 16, 19, 24, 28, 31] : type === 'journey' ? [12, 19, 21, 24] : [16, 19, 28]
+    tune.forEach((n, i) => note(n, 0.78, 0.045, i * 0.115, 'triangle'))
+  } else if (type === 'craft') {
     note(10, 0.14, 0.045, 0, 'triangle')
     note(17, 0.18, 0.046, 0.08, 'triangle')
     note(22, 0.38, 0.04, 0.17)

@@ -17,25 +17,31 @@ import { begin } from '../src/lanes.ts'
 import { challenge, enable, today } from '../src/express.ts'
 import { fresh } from '../src/rules.ts'
 import * as W from '../src/workshop.ts'
-const workshop = process.argv.includes('--workshop')
+import * as V from '../src/voyage.ts'
+const voyage = process.argv.includes('--voyage')
+const workshop = voyage || process.argv.includes('--workshop')
 const express = workshop || process.argv.includes('--express')
 const lanes = process.argv.includes('--lanes')
 const stories = process.argv.includes('--stories')
-const port = workshop
+const port = voyage
     ? process.argv.includes('--lan')
-      ? 4181
-      : 4180
-    : express
+      ? 4183
+      : 4182
+    : workshop
       ? process.argv.includes('--lan')
-        ? 4179
-        : 4178
-      : lanes
+        ? 4181
+        : 4180
+      : express
         ? process.argv.includes('--lan')
-          ? 4177
-          : 4176
-        : stories
-          ? 4175
-          : Number(process.env.PORT || 4173),
+          ? 4179
+          : 4178
+        : lanes
+          ? process.argv.includes('--lan')
+            ? 4177
+            : 4176
+          : stories
+            ? 4175
+            : Number(process.env.PORT || 4173),
   host =
     express || lanes
       ? process.argv.includes('--lan')
@@ -48,15 +54,17 @@ const server = createServer((req, res) => {
   let path = (req.url || '/').split('?')[0]
   if (path === '/') path = '/index.html'
   const file =
-    (workshop
-      ? 'dist-workshop'
-      : express
-        ? 'dist-express'
-        : lanes
-          ? 'dist-lanes'
-          : stories
-            ? 'dist-stories'
-            : 'dist') + path
+    (voyage
+      ? 'dist-voyage'
+      : workshop
+        ? 'dist-workshop'
+        : express
+          ? 'dist-express'
+          : lanes
+            ? 'dist-lanes'
+            : stories
+              ? 'dist-stories'
+              : 'dist') + path
   if (
     !/^\/(assets\/)?[a-zA-Z0-9_-]+\.(html|js|css|png)$/.test(path) ||
     !existsSync(file) ||
@@ -138,7 +146,8 @@ rooms.on('connection', (ws, req) => {
         }
         table = tables.get(key) ?? new Table(JSON.parse(readFileSync(filename(), 'utf8')))
       }
-      if (workshop) table.room.state = W.begin(table.room.state)
+      if (voyage) table.room.state = V.begin(table.room.state)
+      else if (workshop) table.room.state = W.begin(table.room.state)
       else if (express) table.room.state = enable(table.room.state)
       else if (lanes) table.room.state = begin(table.room.state)
       else if (stories) table.room.state = startStreet(table.room.state)
