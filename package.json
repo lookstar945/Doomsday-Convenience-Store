@@ -16,6 +16,10 @@
     "start:express": "tsx server/index.ts --express",
     "lan:express": "tsx server/index.ts --express --lan",
     "test:express": "node tests/express.mjs",
+    "build:workshop": "tsc --noEmit && vite build --mode workshop --outDir dist-workshop && node build-offline.mjs --workshop",
+    "start:workshop": "tsx server/index.ts --workshop",
+    "lan:workshop": "tsx server/index.ts --workshop --lan",
+    "test:workshop": "node tests/workshop.mjs",
     "test": "tsx --test tests/*.test.ts",
     "start": "tsx server/index.ts"
   },

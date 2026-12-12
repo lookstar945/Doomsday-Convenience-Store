@@ -20,6 +20,7 @@ try {
     'kitten',
     'stock',
     'furnish',
+    'wares',
   ]) {
     const url = 'data:image/png;base64,' + readFileSync('public/' + name + '.png').toString('base64')
     const info = await page.evaluate(
@@ -33,7 +34,9 @@ try {
         const ctx = c.getContext('2d')
         ctx.drawImage(image, 0, 0)
         const px = ctx.getImageData(0, 0, w, h).data
-        const columns = ['items', 'objects', 'orange', 'kitten', 'stock', 'furnish'].includes(name) ? 4 : 6,
+        const columns = ['items', 'objects', 'orange', 'kitten', 'stock', 'furnish', 'wares'].includes(name)
+            ? 4
+            : 6,
           rows = name === 'items' ? 4 : 3
         const ys =
           name === 'objects'

@@ -2,12 +2,17 @@ import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 import { mkdirSync } from 'node:fs'
-const url = 'http://127.0.0.1:4178/'
+const workshop = process.argv.includes('--workshop')
+const url = workshop ? 'http://127.0.0.1:4180/' : 'http://127.0.0.1:4178/'
+const output = workshop ? 'test-results/workshop-train-' : 'test-results/express-'
+const lastKey = workshop ? 'dhs5:auto' : 'dhs4:auto'
 const desktop = { width: 1360, height: 768 },
   phone = { width: 375, height: 812 },
   wide = { width: 844, height: 390 }
-const old = pathToFileURL('末日小卖部-街巷寻宝试玩.html').href
-const offline = pathToFileURL('末日小卖部-雪夜专列试玩.html').href
+const old = pathToFileURL(workshop ? '末日小卖部-雪夜专列试玩.html' : '末日小卖部-街巷寻宝试玩.html').href
+const offline = pathToFileURL(
+  workshop ? '末日小卖部-灯火工坊试玩.html' : '末日小卖部-雪夜专列试玩.html',
+).href
 const browser = await chromium.launch(),
   errors = []
 mkdirSync('test-results', { recursive: true })
@@ -28,11 +33,12 @@ const open = async (where = url, viewport = desktop) => {
 }
 const el = (p, id, root = '') => p.locator(root + ' [data-a="' + id + '"]').first()
 const go = (p, id, root) => el(p, id, root).click()
-const key = (p, id = 'daily') => p.evaluate((k) => JSON.parse(localStorage.getItem('dhs5:' + k)), id)
+const key = (p, id = 'daily') =>
+  p.evaluate((k) => JSON.parse(localStorage.getItem(k)), (workshop ? 'dhs6:' : 'dhs5:') + id)
 const close = (p) => go(p, 'close', '#panels')
 async function snap(p, name) {
   await p.waitForTimeout(250)
-  await p.screenshot({ path: 'test-results/express-' + name + '.jpg', quality: 94 })
+  await p.screenshot({ path: output + name + '.jpg', quality: 94 })
   const problem = await p
     .locator(
       '.manifest,.rail-panel .content,.duty-tags,.halt,.menu,.dispatch-buttons,.stats,.goalbar,.rail-intro .content',
@@ -100,19 +106,21 @@ async function journey() {
   await go(p, 'jobs', '#hud')
   await go(p, 'job:3')
   await close(p)
-  const previous = await p.evaluate(() => localStorage.getItem('dhs4:auto'))
+  const previous = await p.evaluate((k) => localStorage.getItem(k), lastKey)
   assert(previous)
   await p.clock.setFixedTime(new Date('2026-12-12T04:00:00Z'))
   await p.goto(offline)
   await p.locator('#title').waitFor()
   if (!(await el(p, 'importStory').count())) {
-    await p.evaluate((data) => localStorage.setItem('dhs4:auto', data), previous)
+    await p.evaluate(([k, data]) => localStorage.setItem(k, data), [lastKey, previous])
     await p.reload()
   }
   await go(p, 'importStory')
   const imported = await key(p, 'auto')
-  const { rail, ...base } = imported
-  assert(rail)
+  const base = structuredClone(imported)
+  const added = workshop ? 'workshop' : 'rail'
+  assert(base[added])
+  delete base[added]
   assert.deepEqual(base, JSON.parse(previous))
   await go(p, 'pause')
   await go(p, 'main', '#panels')
@@ -124,6 +132,7 @@ async function journey() {
     panel = (id) => go(p, id, '#panels')
   for (let k = 0; k < 5; k++) {
     assert.equal((await key(p)).day, 96 + k)
+    assert.equal((await key(p)).workshop, undefined)
     await hud('jobs')
     if (!k) await panel('job:3')
     await panel('source:' + [0, 2, 0, 2, 0][k])
@@ -182,7 +191,7 @@ async function journey() {
   assert.equal((await key(p)).rail.boarded, 0)
   assert.equal((await key(p)).seed, s.seed)
   assert.deepEqual(await key(p, 'auto'), imported)
-  assert.equal(await p.evaluate(() => localStorage.getItem('dhs4:auto')), previous)
+  assert.equal(await p.evaluate((k) => localStorage.getItem(k), lastKey), previous)
   await close(p)
   for (let k = 0; k < 3; k++) {
     await hud('night')
@@ -194,7 +203,9 @@ async function journey() {
   assert.equal(await key(p, 'best-20261212'), 2450)
   await snap(p, 'lost')
   await p.close()
-  console.log('Offline, 0.4 copy, days 96–100 via controls, 12 families, score, replay and loss OK')
+  console.log(
+    'Offline, previous edition copy, days 96–100 via controls, 12 families, score, replay and loss OK',
+  )
 }
 
 async function team() {
@@ -291,7 +302,7 @@ try {
   assert.deepEqual(errors, [])
 } catch (e) {
   for (const [i, c] of browser.contexts().entries())
-    await c.pages()[0]?.screenshot({ path: 'test-results/express-error' + i + '.jpg' })
+    await c.pages()[0]?.screenshot({ path: output + 'error' + i + '.jpg' })
   throw e
 } finally {
   await browser.close()

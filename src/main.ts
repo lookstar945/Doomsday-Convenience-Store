@@ -3,7 +3,9 @@ import './storefront.css'
 import './lanes.css'
 import './express.css'
 import * as X from './express'
-import { expressMode } from './art'
+import { expressMode, workshopMode } from './art'
+import './workshop.css'
+import * as W from './workshop'
 import * as L from './lanes'
 import { atCounter, startStreet } from './street'
 import { art, installArt, rank, rankNames } from './art'
@@ -20,7 +22,15 @@ el('game').style.setProperty('--street', 'url("' + art('title') + '")')
 // offline build must never receive a save with the longer story inventory.
 const storyFile = import.meta.env.MODE === 'stories' && location.protocol === 'file:'
 const lanesMode = expressMode || import.meta.env.MODE === 'lanes'
-const prefix = expressMode ? 'dhs5:' : lanesMode ? 'dhs4:' : storyFile ? 'dhs3:' : 'dhs1:'
+const prefix = workshopMode
+  ? 'dhs6:'
+  : expressMode
+    ? 'dhs5:'
+    : lanesMode
+      ? 'dhs4:'
+      : storyFile
+        ? 'dhs3:'
+        : 'dhs1:'
 const store = (key: string) => {
   try {
     const own = localStorage.getItem(prefix + key)
@@ -43,14 +53,17 @@ const read = (key: string): State | undefined => {
 function previousEdition(): State | undefined {
   if (lanesMode && location.protocol === 'file:') {
     try {
-      for (const key of expressMode
-        ? ['dhs4:auto', 'dhs3:auto', 'dhs1:auto']
-        : ['dhs3:auto', 'dhs1:auto']) {
+      for (const key of workshopMode
+        ? ['dhs5:auto', 'dhs4:auto', 'dhs3:auto', 'dhs1:auto']
+        : expressMode
+          ? ['dhs4:auto', 'dhs3:auto', 'dhs1:auto']
+          : ['dhs3:auto', 'dhs1:auto']) {
         const prev = JSON.parse(localStorage.getItem(key) || 'null')
         if (
           prev?.version === 1 &&
           prev.street &&
-          !prev.rail &&
+          !prev.workshop &&
+          (!prev.rail || (workshopMode && !prev.rail.daily)) &&
           (!prev.lanes || expressMode) &&
           Array.isArray(prev.bag) &&
           Array.isArray(prev.levels)
@@ -104,6 +117,20 @@ function write(key: string, data: string) {
 }
 let timer = 0
 function notify(msg: string) {
+  const heading = el('panels').querySelector<HTMLElement>('.mill .head h2')
+  if (heading && heading.offsetWidth) {
+    const label = heading.closest('[role="dialog"]')!.getAttribute('aria-label')!
+    clearTimeout(timer)
+    el('toast').classList.remove('show')
+    heading.setAttribute('aria-live', 'polite')
+    heading.classList.add('mill-feedback')
+    heading.textContent = msg
+    timer = window.setTimeout(() => {
+      heading.textContent = label
+      heading.classList.remove('mill-feedback')
+    }, 2800)
+    return
+  }
   const t = el('toast')
   t.textContent = msg
   t.classList.add('show')
@@ -155,6 +182,7 @@ function render() {
     (s ? 'inside' : 'outside') + (map ? ' map' : '') + (v.placing >= 0 ? ' placing' : '')
   if (lanesMode) el('game').classList.add('lanes')
   if (expressMode) el('game').classList.add('express')
+  if (workshopMode) el('game').classList.add('kiln')
   if (v.outing) el('game').classList.add('outing')
   if (v.draft) el('game').classList.add('designing')
   el('hud').innerHTML = v.outing
@@ -260,13 +288,16 @@ function changed(next: State, type: string, mine: boolean, by = v.id) {
   else if (next.mode === 'open' && v.modal !== 'report') notify(next.log[0])
 }
 function single(s: State) {
-  v.s = expressMode
-    ? X.enable(s, v.album)
-    : lanesMode
-      ? L.begin(s, v.album)
-      : import.meta.env.MODE === 'stories'
-        ? startStreet(s)
-        : s
+  v.recipe = 0
+  v.s = workshopMode
+    ? W.begin(s, v.album)
+    : expressMode
+      ? X.enable(s, v.album)
+      : lanesMode
+        ? L.begin(s, v.album)
+        : import.meta.env.MODE === 'stories'
+          ? startStreet(s)
+          : s
   if (v.s.lanes && !v.s.rail?.daily) {
     v.s = {
       ...v.s,
@@ -373,11 +404,12 @@ function connect(code: string, again = false, daily = false) {
         const sameDay = v.s?.day === m.state.day
         v.s = m.state
         if (
-          sameDay &&
-          v.outing &&
-          m.state.mode === 'open' &&
-          m.state.energy &&
-          !m.state.visited.includes(v.outing.place)
+          (sameDay && v.modal === 'workshop' && v.s?.workshop && v.s?.mode === 'open') ||
+          (sameDay &&
+            v.outing &&
+            m.state.mode === 'open' &&
+            m.state.energy &&
+            !m.state.visited.includes(v.outing.place))
         )
           render()
         else open('')
@@ -430,6 +462,16 @@ function act(cmd: string) {
     return
   }
   if (expressMode) {
+    if (v.s?.workshop) {
+      if (type === 'workshop') return open('workshop', val === undefined ? 0 : i)
+      if (type === 'recipe') {
+        v.recipe = i
+        el('panels').querySelector('.content')?.scrollTo(0, 0)
+        return open('workshop')
+      }
+      if (['craft', 'retail', 'freight', 'route', 'acceptOrder', 'deliver', 'bench'].includes(type))
+        return operate(type, i, undefined, { at: v.s.day })
+    }
     if (type === 'prepare' && v.s) {
       const plan = orderPlan(v.s)
       if (plan) operate('prepare', v.s.step, plan.cost, { at: v.s.day })
@@ -701,6 +743,11 @@ document.addEventListener('keydown', (e) => {
     return
   }
   if (v.modal || v.placing >= 0 || v.s?.mode !== 'open') return
+  if (e.code === 'KeyB' && v.s?.workshop) {
+    enable()
+    act('workshop')
+    return
+  }
   if (e.code === 'KeyT' && v.s?.rail) {
     enable()
     act('express')

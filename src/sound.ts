@@ -40,7 +40,13 @@ export function mute() {
   } catch {}
 }
 export function play(type = 'click') {
-  if (type === 'deal') {
+  if (type === 'craft') {
+    note(10, 0.14, 0.045, 0, 'triangle')
+    note(17, 0.18, 0.046, 0.08, 'triangle')
+    note(22, 0.38, 0.04, 0.17)
+  } else if (type === 'deliver' || type === 'bench') {
+    ;[12, 16, 19, 24, 28].forEach((n, i) => note(n, 0.55, 0.05, i * 0.082))
+  } else if (type === 'deal' || type === 'retail') {
     note(23, 0.3, 0.08)
     note(28, 0.45, 0.06, 0.08)
   } else if (type === 'night' || type === 'build') {

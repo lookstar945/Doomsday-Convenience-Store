@@ -16,20 +16,26 @@ import { startStreet } from '../src/street.ts'
 import { begin } from '../src/lanes.ts'
 import { challenge, enable, today } from '../src/express.ts'
 import { fresh } from '../src/rules.ts'
-const express = process.argv.includes('--express')
+import * as W from '../src/workshop.ts'
+const workshop = process.argv.includes('--workshop')
+const express = workshop || process.argv.includes('--express')
 const lanes = process.argv.includes('--lanes')
 const stories = process.argv.includes('--stories')
-const port = express
+const port = workshop
     ? process.argv.includes('--lan')
-      ? 4179
-      : 4178
-    : lanes
+      ? 4181
+      : 4180
+    : express
       ? process.argv.includes('--lan')
-        ? 4177
-        : 4176
-      : stories
-        ? 4175
-        : Number(process.env.PORT || 4173),
+        ? 4179
+        : 4178
+      : lanes
+        ? process.argv.includes('--lan')
+          ? 4177
+          : 4176
+        : stories
+          ? 4175
+          : Number(process.env.PORT || 4173),
   host =
     express || lanes
       ? process.argv.includes('--lan')
@@ -41,7 +47,16 @@ const port = express
 const server = createServer((req, res) => {
   let path = (req.url || '/').split('?')[0]
   if (path === '/') path = '/index.html'
-  const file = (express ? 'dist-express' : lanes ? 'dist-lanes' : stories ? 'dist-stories' : 'dist') + path
+  const file =
+    (workshop
+      ? 'dist-workshop'
+      : express
+        ? 'dist-express'
+        : lanes
+          ? 'dist-lanes'
+          : stories
+            ? 'dist-stories'
+            : 'dist') + path
   if (
     !/^\/(assets\/)?[a-zA-Z0-9_-]+\.(html|js|css|png)$/.test(path) ||
     !existsSync(file) ||
@@ -123,7 +138,8 @@ rooms.on('connection', (ws, req) => {
         }
         table = tables.get(key) ?? new Table(JSON.parse(readFileSync(filename(), 'utf8')))
       }
-      if (express) table.room.state = enable(table.room.state)
+      if (workshop) table.room.state = W.begin(table.room.state)
+      else if (express) table.room.state = enable(table.room.state)
       else if (lanes) table.room.state = begin(table.room.state)
       else if (stories) table.room.state = startStreet(table.room.state)
       tables.set(key, table)

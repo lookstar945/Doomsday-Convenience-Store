@@ -1,11 +1,26 @@
-import { apply, fresh, count, trip, need, buildCost, offer, options, repairCost } from '../src/rules.ts'
+import {
+  apply,
+  fresh,
+  count,
+  trip,
+  need,
+  buildCost,
+  offer,
+  options,
+  repairCost,
+  buyPrice,
+  sky,
+} from '../src/rules.ts'
 import { startStreet, hasLetter } from '../src/street.ts'
 import { invitation, errands, record, episodes } from '../src/episodes.ts'
 import assert from 'node:assert/strict'
 import { begin, crisis, has, packSize } from '../src/lanes.ts'
 import * as X from '../src/express.ts'
+import * as W from '../src/workshop.ts'
 const daily = process.argv.includes('--daily')
-const rail = daily || process.argv.includes('--express')
+const workshop = !daily && process.argv.includes('--workshop')
+const runShop = workshop && !process.argv.includes('--no-craft')
+const rail = workshop || daily || process.argv.includes('--express')
 const dispatch = rail && !process.argv.includes('--ignore')
 const active = rail || process.argv.includes('--active')
 const lanes = active || process.argv.includes('--lanes')
@@ -15,13 +30,15 @@ const policies = {
   explorer: [9, 24, 1, 29, 25, 6, 23, 21, 18],
 }
 function play(seed: number, policy: keyof typeof policies) {
-  let s = daily
-    ? X.challenge(fresh(seed))
-    : rail
-      ? X.enable(fresh(seed))
-      : lanes
-        ? begin(fresh(seed))
-        : startStreet(fresh(seed))
+  let s = workshop
+    ? W.begin(fresh(seed))
+    : daily
+      ? X.challenge(fresh(seed))
+      : rail
+        ? X.enable(fresh(seed))
+        : lanes
+          ? begin(fresh(seed))
+          : startStreet(fresh(seed))
   const start = s.day
   let survived7 = false,
     visits = 0
@@ -35,6 +52,73 @@ function play(seed: number, policy: keyof typeof policies) {
     s = n
     return true
   }
+  // Keep enough material for tonight. Price a complete shopping list before promising a rush order.
+  function operateShop() {
+    const w = s.workshop!
+    const canMake = (id: number) => {
+      const reserve = need(s)
+      let cost = 0
+      for (const [k, n] of W.recipes[id].parts) {
+        const missing = Math.max(0, n + (reserve[k] ?? 0) - count(s, k))
+        if (s.stock[k] < missing) return false
+        for (let j = 0; j < missing; j++) cost += buyPrice(s, k, j)
+      }
+      return cost + 12 <= s.cash
+    }
+    const make = (id: number) => {
+      if (!canMake(id)) return false
+      for (const [k, n] of W.recipes[id].parts) {
+        while (count(s, k) < n + (need(s)[k] ?? 0)) assert(act('buy', k))
+      }
+      return act('craft', id)
+    }
+    const rush = W.board(s)[0]
+    const [id, n] = rush.needs[0]
+    if (policy !== 'trade') {
+      while (s.workshop!.stock[id] < n && make(id)) {}
+      if (s.workshop!.stock[id] >= n) {
+        assert(act('acceptOrder', 0))
+        assert(act('deliver', 0))
+      }
+      const u = W.improvements[s.workshop!.level]
+      if (u && s.cash > u.cost + 100 && s.workshop!.filled >= u.done)
+        assert(act('bench', s.workshop!.level))
+    }
+    if (policy !== 'neighbors') {
+      for (let j = 0; j < (policy === 'trade' ? 2 : 1); j++) {
+        if (s.workshop!.used >= W.limit(s.workshop!)) break
+        const rates = W.recipes
+          .map((r, i) => ({
+            i,
+            profit:
+              W.quote(s, i, sky(s)).pay -
+              r.parts.reduce(
+                (total, [k, qty]) =>
+                  total +
+                  Array.from({ length: qty }, (_, j) => buyPrice(s, k, j)).reduce((a, b) => a + b, 0),
+                0,
+              ),
+          }))
+          .filter(({ i, profit }) => profit >= 3 && W.unlocked(s, i) && canMake(i))
+          .sort((a, b) => b.profit - a.profit)
+        if (!rates.length) break
+        const best = rates[0].i
+        assert(make(best))
+        assert(act('retail', best))
+      }
+    }
+    if (!process.argv.includes('--no-freight') && W.truck(s) && s.cash > W.freight(s) + 60) {
+      const low = [0, 1, 2]
+        .map((i) => ({ i, extra: count(s, i) - need(s)[i] }))
+        .sort((a, b) => a.extra - b.extra)[0]
+      if (low.extra < 3 && act('freight', low.i)) truckDays++
+    }
+    if (s.workshop!.filled > w.filled) delivered += n
+    const after = s.workshop!
+    assert.equal(after.crafted, after.stock.reduce((a, b) => a + b, 0) + after.sold + delivered)
+  }
+  let delivered = 0,
+    truckDays = 0
   for (let day = start; day <= 100; day++) {
     if (s.mode === 'lost') break
     if (s.mode === 'perk') {
@@ -42,6 +126,8 @@ function play(seed: number, policy: keyof typeof policies) {
       act('perk', policies[policy].find((i) => choices.includes(i)) ?? choices[0])
     }
     assert.equal(s.day, day)
+    if (runShop && day === start)
+      assert(act('route', policy === 'trade' ? 0 : policy === 'neighbors' ? 2 : 1))
     if (active) {
       if (day === start) act('job', policy === 'trade' ? 0 : policy === 'neighbors' ? 3 : 1)
       if (policy === 'neighbors') act('source', 2)
@@ -115,6 +201,7 @@ function play(seed: number, policy: keyof typeof policies) {
     if (s.hp < 6 && count(s, 2) >= repairCost(s) + need(s)[2]) act('fix')
     if (s.cash > 100 && !s.hired[1]) act('hire', 1)
     if (!daily && s.cash > 125 && count(s, 2) > need(s)[2] + 6) act('district')
+    if (runShop) operateShop()
     assert(act('night'))
     assert(
       [...s.bag, ...s.shelf, s.cash, s.rep, s.energy, s.hp].every((x) => Number.isSafeInteger(x) && x >= 0),
@@ -126,6 +213,8 @@ function play(seed: number, policy: keyof typeof policies) {
     return r && s.day >= r.day + 2
   }).length
   return {
+    workshop: s.workshop,
+    truckDays,
     days: s.record,
     won: s.mode === 'won',
     trains: s.rail ? X.totalWins(s.rail) : 0,
@@ -141,6 +230,7 @@ function play(seed: number, policy: keyof typeof policies) {
   }
 }
 for (const strategy of Object.keys(policies) as (keyof typeof policies)[]) {
+  if (process.env.POLICY && strategy !== process.env.POLICY) continue
   const runs = Array.from({ length: daily ? 100 : 24 }, (_, seed) =>
     play(daily ? X.today(new Date(Date.UTC(2026, 0, seed + 1))) : seed, strategy),
   )
@@ -148,6 +238,16 @@ for (const strategy of Object.keys(policies) as (keyof typeof policies)[]) {
   console.log(
     strategy,
     JSON.stringify({
+      workshop: workshop
+        ? {
+            truckDays: avg(runs.map((r) => r.truckDays)),
+            sold: avg(runs.map((r) => r.workshop!.sold)),
+            orders: avg(runs.map((r) => r.workshop!.filled)),
+            crafted: avg(runs.map((r) => r.workshop!.crafted)),
+            gross: avg(runs.map((r) => r.workshop!.earned)),
+            nightMarket: runs.filter((r) => W.festival(r.workshop!)).length,
+          }
+        : undefined,
       solved: lanes ? avg(runs.map((r) => r.solved)) : undefined,
       firstWeek: runs.filter((r) => r.survived7).length,
       win: runs.filter((r) => r.won).length,

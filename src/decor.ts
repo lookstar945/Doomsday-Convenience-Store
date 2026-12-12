@@ -68,8 +68,8 @@ export class Decor {
       .image(
         x,
         y,
-        index >= 24 ? 'furnish' : index >= 12 ? 'stock' : 'objects',
-        'f' + (index >= 24 ? index - 24 : index >= 12 ? index - 12 : index),
+        index >= 36 ? 'wares' : index >= 24 ? 'furnish' : index >= 12 ? 'stock' : 'objects',
+        'f' + (index >= 36 ? index - 36 : index >= 24 ? index - 24 : index >= 12 ? index - 12 : index),
       )
       .setOrigin(0.5, 1)
     obj
@@ -119,6 +119,17 @@ export class Decor {
       if (i === 1) this.light(x, y - 124, 240, 230, 'amber', 0.61)
       if (i === 6) this.light(x, y - 55, 142, 105, 'aqua', 0.39)
     })
+    // A sample of each finished batch on the back shelf opens its recipe when tapped.
+    s.workshop?.stock
+      .map((n, i) => ({ n, i }))
+      .filter((row) => row.n > 0)
+      .slice(0, 2)
+      .forEach(({ i }, j) => {
+        const x = 584 + j * 61,
+          y = 239 - j * 23
+        this.prop(36 + i, x, y, i === 1 || i === 5 ? 43 : 36, 'recipe:' + i, 111 + j)
+        if (i === 1 || i === 5) this.light(x, y - 23, 74, 74, 'amber', 0.47)
+      })
     const heights = [37, 52, 33]
     s.shelf.slice(0, 3).forEach((n, i) => {
       for (let k = n - 1; k >= 0; k--) {
@@ -185,7 +196,15 @@ export class Decor {
   display(s: State | undefined, active: boolean) {
     const k =
       s &&
-      [rank(s), ...s.levels, ...s.slots, ...s.bag, ...s.shelf, JSON.stringify(s.lanes?.layout)].join(',')
+      [
+        rank(s),
+        ...s.levels,
+        ...s.slots,
+        ...s.bag,
+        ...s.shelf,
+        s.workshop?.stock.join('/'),
+        JSON.stringify(s.lanes?.layout),
+      ].join(',')
     if (s && k && this.key !== k) {
       this.key = k
       this.populate(s)

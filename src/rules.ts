@@ -14,6 +14,7 @@ import {
 import * as chapter from './episodes.ts'
 import * as L from './lanes.ts'
 import * as X from './express.ts'
+import * as W from './workshop.ts'
 import { drawIndex, extraLetters } from './letters.ts'
 export const goods = [
   '罐头',
@@ -174,6 +175,7 @@ export const projects = [
 export type State = {
   lanes?: L.Lanes
   rail?: X.Railway
+  workshop?: W.Workshop
   version: 1
   street?: Street
   rev: number
@@ -283,10 +285,14 @@ const basePrices = [6, 5, 7, 6, 8, 5, 9, 7, 5, 11, 12, 17, 14, 15, 23]
 const wholesale = (s: State, i: number) =>
   basePrices[i] + rand(s, i + 91, 3) + Number(i < 3 && need(s)[i] > 1)
 export const buyPrice = (s: State, i: number, offset = 0) =>
-  wholesale(s, i) +
-  4 * Number(i < 3 && L.affected(s, 1)) -
-  perk(s, 7) -
-  2 * perk(s, 14) * Number(s.rail ? !offset && !L.has(s.rail.bought, i) : s.stock[i] === quota(i))
+  Math.max(
+    1,
+    wholesale(s, i) -
+      W.discount(s, i) +
+      4 * Number(i < 3 && L.affected(s, 1)) -
+      perk(s, 7) -
+      2 * perk(s, 14) * Number(s.rail ? !offset && !L.has(s.rail.bought, i) : s.stock[i] === quota(i)),
+  )
 
 // Prepare exactly the current order. Later units respect changes in the wholesale discount.
 export function orderPlan(s: State) {
@@ -338,6 +344,7 @@ export const offer = (s: State) => {
   const qty = s.day > 2 && rand(s, t + 2, 100) < Math.min(65, 20 + s.day * 2) ? 2 : 1
   const price =
     (wholesale(s, item) +
+      W.premium(s, item) +
       Number(special?.item === item) * 3 +
       Number(sky(s) === 7 && (item === 6 || item === 7)) * 4 +
       Number(item >= 3) * 3 * perk(s, 13) +
@@ -490,6 +497,7 @@ function morning(s: State) {
     }
   }
   s.stock = s.bag.map((_, i) => quota(i))
+  W.morning(s)
   s.total =
     4 + s.levels[3] + perk(s, 5) + Number(s.day >= 5) + Number(s.day >= 12) + chapter.extraCustomer(s)
   s.mode = s.day === perkDay && options(s).length ? 'perk' : 'open'
@@ -513,7 +521,7 @@ function night(s: State) {
   s.cash = Math.max(0, s.cash - fees(s))
   if (broke) s.hired.fill(false)
   s.report = `第 ${s.day} 天 · 成交 ${s.sold} 单，收入 ${s.income} 币。${loss ? '店况 −' + loss + '。' : '平安过夜。'}${broke ? '欠薪，伙计离开了。' : ''}${products.some(Boolean) ? '夜间产出 ' + products.join(' / ') + '（食・水・件）。' : ''}`
-  s.report += X.closeDay(s)
+  s.report += X.closeDay(s) + W.closeDay(s)
   if (!s.hp) {
     s.mode = 'lost'
     return
@@ -549,6 +557,18 @@ export function apply(prev: State, a: Action, actor = 0): State | null {
   } else if (s.mode !== 'open') return null
   else
     switch (a.type) {
+      case 'route':
+      case 'bench':
+      case 'craft':
+      case 'retail':
+      case 'freight':
+      case 'acceptOrder':
+      case 'deliver': {
+        const text = W.act(s, a, actor, sky(s), (k, n) => use(s, k, n))
+        if (!text) return null
+        msg = text
+        break
+      }
       case 'prepare': {
         const plan = orderPlan(s)
         if (!plan || i !== s.step || j !== plan.cost || a.at !== s.day || s.cash < plan.cost) return null

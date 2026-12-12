@@ -120,7 +120,12 @@ export class Table {
       this.people()
       return true
     } else if (m?.action) {
-      if (p.id !== 0 && ['night', 'perk', 'endless', 'fire', 'ride'].includes(m.action.type)) {
+      if (
+        p.id !== 0 &&
+        ['night', 'perk', 'endless', 'fire', 'ride', 'route', 'bench', 'acceptOrder'].includes(
+          m.action.type,
+        )
+      ) {
         this.send(ws, { err: '这项操作需由房主决定。' })
         return false
       }

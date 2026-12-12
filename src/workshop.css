@@ -1,0 +1,925 @@
+/* Cream recipe cards, brass labels and the green enamel of the shop door. */
+.kiln .mill.popup {
+  width: min(95vw, 51em);
+  max-height: 94dvh;
+}
+.kiln .mill .head {
+  padding: 0.42em 0.95em 0.54em;
+}
+.mill .head > .ico.tile {
+  width: 1.95em;
+  height: 1.95em;
+}
+.kiln .mill .content {
+  padding: 0.94em 1.12em 1.15em;
+}
+.mill .tabs {
+  gap: 0;
+  margin: 0.2em 0 0.83em;
+}
+.mill .tabs button {
+  font-size: 1.02em;
+  letter-spacing: 0.07em;
+}
+.mill .tabs button.active {
+  color: #8d2f17;
+  border-bottom-color: #b44d21;
+}
+.mill .mill-banner {
+  background-color: #211928;
+  background-size:
+    cover,
+    min(100%, 29.7em) auto;
+  background-repeat: no-repeat;
+  background-position:
+    center,
+    right 73%;
+  padding: 0.78em 1.12em 0.84em;
+  border: 2px solid #653019;
+  border-radius: 7px;
+  box-shadow:
+    0 2px #fff6c8,
+    inset 0 0 0 1px #ffdb9429;
+  display: grid;
+  gap: 0.24em;
+  color: #ffedbf;
+  text-shadow: 0 2px 3px #251011;
+}
+.mill-banner > div,
+.mill-banner span,
+.mill-heading,
+.mill-pay,
+.mill-material,
+.mill-actions,
+.shelf-title,
+.mill-orderline,
+.mill-news,
+.ticket-top,
+.ticket-reward,
+.mill-stamps,
+.mill-stamps > div {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+}
+.mill-banner > div {
+  gap: 1.1em;
+}
+.mill-banner strong {
+  font-size: 1.55em;
+  font-weight: 800;
+  color: #ffeecc;
+  letter-spacing: 0.06em;
+}
+.mill-banner b {
+  font-size: 0.93em;
+}
+.mill-banner span {
+  color: #ffda8e;
+  font-weight: 750;
+  font-size: 1.12em;
+  gap: 0.25em;
+}
+#game .mill button.route-short {
+  font-size: 0.83em;
+  border: 1px solid #efc36b94;
+  padding: 0.41em 0.65em;
+  border-radius: 6px;
+  background: #20504ded;
+  color: #fff3cb;
+  gap: 0.28em;
+  box-shadow: inset 0 0 0 1px #ffdd7c26;
+}
+.mill .route-short svg {
+  font-size: 0.91em;
+}
+.mill-studio {
+  display: grid;
+  grid-template-columns: 1.34fr 1fr;
+  gap: 1.15em;
+}
+.mill-studio > *,
+.mill-cards > * {
+  min-width: 0;
+}
+.cookbook {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7em;
+}
+.shelf-title,
+.mill-pay,
+.mill-stamps,
+.mill-news {
+  justify-content: space-between;
+}
+.shelf-title b {
+  letter-spacing: 0.11em;
+  font-size: 1.08em;
+}
+.shelf-title span {
+  font-size: 0.88em;
+  color: #965523;
+  font-weight: 700;
+}
+.mill-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.64em;
+  flex: 1;
+}
+#game .mill button.formula {
+  flex-direction: column;
+  padding: 0.5em 0.2em 0.42em;
+  gap: 0.18em;
+  min-height: 6.6em;
+  color: #542b18;
+  font-size: 0.94em;
+  text-shadow: none;
+  background: linear-gradient(#fff9df, #f8db9f);
+  border: 1px solid #c08b4c;
+  box-shadow:
+    inset 0 0 0 2px #fffbdb9c,
+    0 2px #a66d3990;
+}
+#game .mill button.formula.later {
+  background: #ead4aa;
+  border-color: #c9a570;
+  color: #674937;
+}
+.mill .formula.later .ico {
+  opacity: 0.65;
+  filter: sepia(0.5) saturate(0.58);
+}
+#game .mill button.formula.chosen {
+  border-color: #287260;
+  color: #134a41;
+  box-shadow:
+    0 0 0 2px #287260,
+    inset 0 0 0 2px #fff6d0,
+    0 3px 0 #654425;
+  background: linear-gradient(#fff7cd, #fad182);
+}
+.mill .formula b {
+  font-size: 0.97em;
+}
+.mill .formula .ico {
+  width: 3.62em;
+  height: 3.62em;
+}
+.mill .formula em {
+  position: absolute;
+  right: 0.04em;
+  top: 0.04em;
+  background: #ac4023;
+  border: 1px solid #ffe29f;
+  border-radius: 4px;
+  font-size: 0.76em;
+  font-style: normal;
+  color: white;
+  padding: 0.16em 0.42em;
+}
+.mill .formula small {
+  font-size: 0.85em;
+}
+.mill-card {
+  border: 1px solid #bb8140;
+  border-radius: 8px;
+  background: linear-gradient(158deg, #fffbdf, #ffedc5 80%);
+  box-shadow:
+    0 2px #a36a398c,
+    inset 0 0 0 2px #fffde2,
+    inset 0 0 0 4px #cd90463b;
+  padding: 1em;
+  display: flex;
+  flex-direction: column;
+}
+.mill-heading .ico {
+  width: 4.65em;
+  height: 4.65em;
+}
+.mill-heading {
+  gap: 0.96em;
+  padding: 0 0 0.6em;
+  border-bottom: 1px dashed #bd8949;
+}
+.mill-card strong,
+.mill-complete strong {
+  font-size: 1.32em;
+  color: #7d351b;
+  letter-spacing: 0.06em;
+}
+.mill small,
+.mill-ledger small {
+  display: block;
+}
+.mill-material {
+  padding: 0.45em 0;
+  border-bottom: 1px solid #bd894954;
+  line-height: 1.36;
+}
+.mill-material > div,
+.mill-orderline > div {
+  flex: 1;
+}
+.mill-material > .ico,
+.mill-orderline > .ico {
+  width: 2.18em;
+  height: 2.18em;
+}
+.mill-material button,
+.mill-orderline button,
+.mill-news button {
+  font-size: 0.85em;
+  padding: 0.56em 0.7em;
+}
+.mill-material button {
+  min-width: 6.4em;
+}
+.mill-warning {
+  padding: 0.6em 0;
+  line-height: 1.48;
+}
+.mill-pay {
+  margin-top: auto;
+  padding: 0.48em 0.65em;
+  background: #f2d49e;
+  border-radius: 4px;
+  line-height: 1.35;
+  font-size: 0.94em;
+  color: #714228;
+}
+.mill-pay span:first-child {
+  font-weight: 800;
+  color: #9e4118;
+}
+.mill-actions {
+  margin-top: 0.82em;
+  gap: 0.75em;
+}
+.mill-actions button {
+  padding: 0.68em 0.35em;
+  flex: 1;
+  font-size: 0.95em;
+  gap: 0.32em;
+}
+.mill-news,
+.mill-orderline {
+  border-block: 1px dashed #b67e45;
+  background: #cd87331a;
+  line-height: 1.52;
+  padding: 0.68em 0.52em;
+  gap: 0.58em;
+}
+.mill-news {
+  font-size: 0.9em;
+  margin-bottom: 0.85em;
+}
+.mill-orderline b {
+  font-size: 0.92em;
+}
+.mill-note,
+.mill-tip {
+  text-align: center;
+  font-size: 0.94em;
+  color: #754427;
+  line-height: 1.55;
+}
+.mill-note {
+  margin: 0.5em 0 0.9em;
+}
+.mill-tip {
+  margin-top: 0.72em;
+}
+.mill-cards {
+  display: flex;
+  justify-content: center;
+  gap: 0.8em;
+}
+.mill-cards .mill-card {
+  flex: 1;
+  max-width: 24em;
+  align-items: center;
+  text-align: center;
+}
+.mill-cards .ticket:only-child {
+  max-width: 32em;
+}
+.mill-cards .mill-card > button {
+  width: 100%;
+  padding: 0.62em 0.3em;
+  gap: 0.36em;
+}
+.mill .ticket-top .portrait {
+  width: 3.68em;
+  height: 3.68em;
+  border-radius: 50%;
+  background: #f9daa1;
+  box-shadow: 0 0 0 2px #bf8c49;
+  margin: 0;
+}
+.ticket-top {
+  text-align: left;
+  gap: 0.92em;
+}
+.ticket-top small {
+  font-size: 0.91em;
+}
+.ticket-top strong {
+  font-size: 1.22em;
+}
+.mill-speech {
+  font-size: 0.91em;
+  color: #744626;
+  padding: 0.7em 0;
+}
+.ticket-lines {
+  width: 100%;
+  display: grid;
+  gap: 0.5em;
+  margin: 0 0 0.85em;
+}
+#game .mill button.ticket-good {
+  border: none;
+  padding: 0.38em 0.58em;
+  box-shadow: inset 0 0 0 1px #b986446b;
+  background: #f1d49d87;
+  color: #63341e;
+  text-shadow: none;
+  font-size: 0.95em;
+}
+#game .mill button.ticket-good.packed {
+  background: #d6e8b7;
+  color: #21533f;
+}
+.ticket-good b {
+  margin-right: auto;
+}
+.ticket-good .ico.tile {
+  width: 2.2em;
+  height: 2.2em;
+}
+.ticket-good svg {
+  width: 1em;
+  height: 1em;
+}
+.ticket-reward {
+  font-weight: 750;
+  font-size: 0.93em;
+  color: #894017;
+  gap: 0.17em;
+  margin-top: auto;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.mill-due {
+  margin: 0.24em 0 0.8em;
+  color: #8a451c;
+  font-size: 0.88em;
+}
+.mill-stamps {
+  border-top: 1px dashed #bd8c4c;
+  margin-top: 1.05em;
+  padding: 0.88em 0.2em 0;
+  gap: 0.54em;
+}
+.mill-stamps > div {
+  gap: 0.47em;
+}
+.mill-stamps span {
+  border: 1px solid #c4884e;
+  border-radius: 50%;
+  padding: 0.24em;
+  filter: grayscale(1);
+  opacity: 0.48;
+  background: #fff1c9;
+}
+.mill-stamps .ico {
+  width: 1.86em;
+  height: 1.86em;
+}
+.mill-stamps span.stamped {
+  background: #ffdf78;
+  box-shadow: 0 0 0 1px #aa4432;
+  opacity: 1;
+  filter: none;
+}
+.mill-stamps b {
+  font-size: 0.89em;
+}
+.mill-complete {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 0.6em;
+  padding: 1em;
+}
+.mill-complete > .ico {
+  width: 6em;
+  height: 6em;
+}
+.mill-complete button {
+  margin: 0.5em;
+}
+.mill-card.rates {
+  padding: 0.76em 0.95em;
+}
+#game .mill button.mill-rate,
+.mill .rate-head {
+  border: 0;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 3em 1.6fr 1fr 1fr 0.68fr 1em;
+  gap: 0.24em;
+  background: none;
+  text-shadow: none;
+  text-align: center;
+  box-shadow: none;
+  color: #57321e;
+  font-weight: 650;
+  padding: 0.38em 0.36em;
+  border-radius: 0;
+}
+#game .mill button.mill-rate {
+  border-top: 1px solid #d5a66d;
+}
+#game .mill button.mill-rate:hover {
+  background: #f6d18b;
+  filter: none;
+}
+.mill-rate b,
+.rate-head b {
+  text-align: left;
+}
+.mill-rate em {
+  color: #935124;
+  font-style: normal;
+}
+.mill-rate .up {
+  color: #206148;
+}
+.mill-rate .ico.tile {
+  width: 2.55em;
+  height: 2.55em;
+}
+.mill-rate .ico:last-child {
+  width: 1em;
+  height: 1em;
+}
+.mill .rate-head {
+  color: #8b4419;
+  margin-bottom: 0.25em;
+}
+.rate-head b {
+  grid-column: span 2;
+}
+.mill .vocation > .ico {
+  width: 4.75em;
+  height: 4.75em;
+  margin-bottom: 0.42em;
+}
+.mill .vocation p {
+  font-size: 0.93em;
+  text-align: left;
+  line-height: 1.6;
+  margin: 0.78em 0 1.06em;
+}
+.vocation > button {
+  margin-top: auto;
+}
+.mill .vocation.chosen {
+  box-shadow:
+    0 0 0 2px #306655,
+    inset 0 0 0 3px #fff3b8;
+  background: #f9f0c0;
+}
+.vocation.chosen button:disabled {
+  opacity: 1;
+  filter: none;
+}
+.mill-cards + .mill-orderline {
+  margin-top: 1.1em;
+}
+.mill-ledger {
+  font-size: 0.96em;
+  line-height: 1.65;
+  padding: 0.72em 0 0;
+  text-align: center;
+}
+.mill-ledger small {
+  font-size: 0.92em;
+}
+.kiln .goalbar .kiosk > .ico {
+  width: 1.8em;
+  height: 1.8em;
+  margin: -0.18em 0;
+}
+@media (max-width: 1100px) and (orientation: landscape) {
+  .kiln:has(.kiosk) .goalbar .scrapbook {
+    display: none;
+  }
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  .kiln:has(.kiosk) .goalbar {
+    gap: 0.5em;
+  }
+  .kiln:has(.kiosk) .goalbar .shop-rank .ico,
+  .kiln:has(.kiosk) .goalbar .scrapbook {
+    display: none;
+  }
+  .kiln .goalbar .mini {
+    padding-inline: 0.5em;
+  }
+  .kiln [data-screen='help'] .tabs {
+    gap: 0.2em;
+  }
+  .kiln [data-screen='help'] .tabs button {
+    font-size: 0.9em;
+    padding-inline: 0.12em;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .kiln .mill.popup {
+    font-size: 12px;
+  }
+  .kiln .mill.popup {
+    position: relative;
+  }
+  .kiln .mill .head:has(.square) {
+    display: flex;
+    position: absolute;
+    right: 1.35em;
+    top: 1.15em;
+    z-index: 2;
+    background: none;
+    padding: 0;
+    border: 0;
+  }
+  .kiln .mill .head h2,
+  .kiln .mill .head > .ico {
+    display: none;
+  }
+  .kiln .mill .head .square {
+    font-size: 1em;
+    background: #3b2118;
+  }
+  .mill .mill-banner {
+    display: flex;
+    gap: 2em;
+    padding: 0.4em 4em 0.4em 0.8em;
+    background-position:
+      center,
+      right 58%;
+    background-size:
+      cover,
+      21em auto;
+  }
+  .mill .mill-banner strong {
+    font-size: 1.18em;
+  }
+  .mill .mill-banner > div {
+    gap: 0.75em;
+  }
+  .kiln .mill .content {
+    padding: 0.7em 1em 0.9em;
+  }
+  .mill .tabs {
+    margin: 0 0 0.45em;
+  }
+  .mill .tabs button {
+    padding: 0.45em 0.2em;
+  }
+  .mill .formula .ico {
+    width: 2.75em;
+    height: 2.75em;
+  }
+  #game .mill button.formula {
+    min-height: 0;
+    padding: 0.22em;
+  }
+  .cookbook {
+    gap: 0.47em;
+  }
+  .mill-heading > .ico {
+    width: 3em;
+    height: 3em;
+  }
+  .mill-material {
+    padding: 0.25em 0;
+  }
+  .mill .mill-card {
+    padding: 0.68em 0.86em 0.98em;
+  }
+  .mill-warning,
+  .mill-pay {
+    padding-block: 0.29em;
+  }
+}
+@media (max-width: 700px) {
+  .kiln .mill.popup {
+    font-size: 13px;
+  }
+  .kiln .mill .content {
+    padding: 0.8em 0.9em 1em;
+  }
+  .mill .mill-banner {
+    background-position:
+      center,
+      right 72%;
+    padding: 0.61em 0.79em;
+    gap: 0.34em;
+  }
+  .mill-banner > div {
+    gap: 0.7em;
+  }
+  .mill-banner strong {
+    font-size: 1.24em;
+  }
+  .mill-banner span {
+    font-size: 1em;
+  }
+  .mill .tabs {
+    gap: 0.2em;
+    margin: 0 0 0.68em;
+  }
+  .mill .tabs button {
+    font-size: 1em;
+    letter-spacing: 0;
+    padding: 0.75em 0.1em;
+  }
+  .mill-studio {
+    grid-template-columns: 1fr;
+    gap: 0.8em;
+  }
+  .cookbook {
+    gap: 0.54em;
+  }
+  .shelf-title b {
+    font-size: 1em;
+  }
+  .mill-grid {
+    gap: 0.52em;
+  }
+  .mill .formula .ico {
+    width: 2.8em;
+    height: 2.8em;
+  }
+  #game .mill button.formula {
+    padding: 0.34em 0;
+    min-height: 0;
+    gap: 0.14em;
+  }
+  .mill-heading > .ico {
+    width: 3.28em;
+    height: 3.28em;
+  }
+  .mill-heading {
+    padding-bottom: 0.35em;
+  }
+  .mill-card {
+    padding: 0.78em 0.9em 1em;
+  }
+  .mill-material {
+    padding-block: 0.4em;
+  }
+  .mill-material > div {
+    display: flex;
+    gap: 0.6em;
+    align-items: center;
+  }
+  .mill-material button,
+  .mill-orderline button {
+    font-size: 0.94em;
+  }
+  .mill-warning {
+    padding: 0.46em 0;
+  }
+  .mill-orderline {
+    padding: 0.46em 0.28em;
+  }
+  .mill-actions button {
+    font-size: 1.02em;
+    min-height: 3em;
+  }
+  .mill-stamps,
+  .mill-cards {
+    flex-direction: column;
+    align-items: center;
+  }
+  .mill-cards > .mill-card {
+    max-width: none;
+    width: 100%;
+  }
+  .ticket-top {
+    align-self: flex-start;
+  }
+  .mill-cards .ticket {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.5em 0.65em;
+    text-align: left;
+  }
+  .ticket-top,
+  .mill-speech,
+  .ticket-lines,
+  .ticket-reward {
+    grid-column: 1/-1;
+  }
+  .mill-speech,
+  .ticket-lines,
+  .mill-due {
+    margin: 0;
+    padding: 0;
+  }
+  .ticket-lines {
+    gap: 0.32em;
+  }
+  .ticket-reward {
+    margin: 0.22em 0;
+    justify-content: flex-start;
+  }
+  .mill-cards .ticket > button {
+    padding: 0.68em 0.91em;
+  }
+  .mill .vocation {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 0 0.7em;
+    align-items: center;
+    text-align: left;
+  }
+  .mill .vocation > .ico {
+    grid-row: span 2;
+    width: 3.75em;
+    height: 3.75em;
+    margin: 0;
+  }
+  .mill .vocation > button {
+    grid-area: 1/3/3/4;
+    padding: 0.65em 0.7em;
+    margin: auto;
+  }
+  .mill .vocation p {
+    grid-column: 1/-1;
+    margin: 0.42em 0 0;
+  }
+  .mill-card.rates {
+    padding: 0.6em;
+  }
+  #game .mill button.mill-rate,
+  .mill .rate-head {
+    padding: 0.5em 0;
+    grid-template-columns: 2.4em 1.65fr 1.08fr 1.08fr 0.65fr 0.66em;
+    font-size: 0.92em;
+    gap: 0.16em;
+    white-space: normal;
+  }
+  .mill-rate .ico.tile {
+    width: 2.14em;
+    height: 2.14em;
+  }
+  .mill-rate b small {
+    font-size: 0.86em;
+  }
+  .mill-rate svg.ico {
+    display: none;
+  }
+  .mill-stamps .ico {
+    height: 1.64em;
+    width: 1.64em;
+  }
+}
+@media (max-width: 355px) {
+  .kiln .mill.popup {
+    font-size: 12px;
+  }
+  .kiln:has(.kiosk) .goalbar .mini > .ico {
+    display: none;
+  }
+  .kiln .goalbar .mini {
+    padding-inline: 0.45em;
+  }
+  .mill-material > div {
+    display: block;
+  }
+}
+.mill-truck {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.7em;
+  border-block: 1px dashed #be884be0;
+  padding: 0.72em 0.44em;
+  margin: 0.8em 0 0.52em;
+  font-size: 0.93em;
+  background: #cd873319;
+}
+.mill-truck small {
+  display: block;
+}
+.mill-truck div + div {
+  display: flex;
+  gap: 0.84em;
+}
+.mill-truck button {
+  padding: 0.64em 0.86em;
+  gap: 0.28em;
+  font-size: 0.92em;
+}
+@media (max-width: 700px) {
+  .mill-truck {
+    justify-content: center;
+    text-align: center;
+  }
+  .mill-truck div + div {
+    width: 100%;
+    gap: 0.62em;
+  }
+  .mill-truck button {
+    padding: 0.68em 0.2em;
+    flex: 1;
+  }
+}
+@media (max-width: 355px) {
+  .mill-truck button .ico {
+    display: none;
+  }
+}
+.mill .mill-margin {
+  padding: 0.4em 0 0;
+  font-size: 0.83em;
+  text-align: center;
+}
+.kiln .mill .head .mill-feedback {
+  font-size: 1em;
+  line-height: 1.34;
+  letter-spacing: 0.01em;
+  color: #ffe094;
+}
+@media (max-width: 700px) {
+  .kiln .mill .head .mill-feedback {
+    font-size: 0.96em;
+  }
+  .mill .mill-margin {
+    padding: 0.32em 0 0;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .kiln #panels[data-screen='workshop'] ~ #toast {
+    top: 1.5dvh;
+    bottom: auto;
+    font-size: 12px;
+    padding: 0.35em 0.75em;
+  }
+  .mill .mill-margin {
+    padding: 0.25em 0 0;
+  }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .mill .mill-banner {
+    padding-block: 0.45em;
+  }
+  .mill .mill-material {
+    padding-block: 0.33em;
+  }
+  .mill .cookbook {
+    gap: 0.42em;
+  }
+  .mill .mill-studio {
+    gap: 0.61em;
+  }
+  .mill .mill-truck {
+    margin: 0.54em 0 0.18em;
+    padding-block: 0.5em;
+  }
+  .mill .mill-orderline {
+    padding-block: 0.36em;
+  }
+  .mill .shelf-title {
+    line-height: 1.32;
+  }
+  .mill .mill-actions {
+    margin-top: 0.62em;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) and (max-width: 700px) {
+  .mill .mill-banner {
+    background-position: right 70%;
+    display: flex;
+    justify-content: flex-start;
+    gap: 1.1em;
+  }
+  .mill .mill-banner strong {
+    font-size: 1.08em;
+  }
+  .mill .mill-banner > div {
+    gap: 0.45em;
+  }
+  .kiln .mill .content {
+    padding-inline: 0.64em;
+  }
+  .mill .mill-heading {
+    margin-top: 0.18em;
+  }
+}

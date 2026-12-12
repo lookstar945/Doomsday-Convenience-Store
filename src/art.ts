@@ -2,11 +2,15 @@ import atlas from './frames.json'
 import { routes } from './lanes'
 import type { State } from './rules'
 export type Sheet = keyof typeof atlas
-export const expressMode = import.meta.env.MODE === 'express'
+export const workshopMode = import.meta.env.MODE === 'workshop'
+export const expressMode = workshopMode || import.meta.env.MODE === 'express'
 const expanded = expressMode || import.meta.env.MODE === 'lanes'
-const atlases = (Object.keys(atlas) as Sheet[]).filter((k) => expanded || k !== 'furnish')
+const atlases = (Object.keys(atlas) as Sheet[]).filter((k) =>
+  k === 'wares' ? workshopMode : expanded || k !== 'furnish',
+)
 export const pictures = [
   'title',
+  ...(workshopMode ? ['workshop'] : []),
   ...(expressMode ? ['express'] : []),
   'town',
   'early',
@@ -96,6 +100,7 @@ export function symbol(k: string) {
   if (i >= 0) return stamp('items', i, 'ico')
   const item = ['food', 'water', 'gear', 'bag'].indexOf(k)
   if (item >= 0) return stamp('objects', item + 8, 'ico')
+  if (k.startsWith('ware')) return stamp('wares', Number(k.slice(4)), 'ico')
   if (k.startsWith('furn')) return stamp('furnish', Number(k.slice(4)), 'ico facility')
   if (k.startsWith('stock')) return stamp('stock', Number(k.slice(5)), 'ico')
   if (k.startsWith('prop')) return stamp('objects', Number(k.slice(4)), 'ico facility')

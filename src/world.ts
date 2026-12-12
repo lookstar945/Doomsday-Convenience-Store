@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import {
   expressMode,
+  workshopMode,
   art,
   assignFrames,
   pictures,
@@ -81,7 +82,9 @@ export class Shop extends Phaser.Scene {
   }
   create() {
     assignFrames(this)
-    this.bg = this.add.image(800, 450, expressMode ? 'express' : 'title').setDisplaySize(1600, 900)
+    this.bg = this.add
+      .image(800, 450, workshopMode ? 'workshop' : expressMode ? 'express' : 'title')
+      .setDisplaySize(1600, 900)
     this.decor = new Decor(this)
     this.fx = this.add.graphics().setDepth(1200)
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
@@ -216,9 +219,11 @@ export class Shop extends Phaser.Scene {
       ? routes[outing.place]
       : visible
         ? room(s!)
-        : page === 'title' && expressMode
-          ? 'express'
-          : page
+        : page === 'title' && workshopMode
+          ? 'workshop'
+          : page === 'title' && expressMode
+            ? 'express'
+            : page
     if (this.bg.texture.key !== backdrop) this.bg.setTexture(backdrop).setDisplaySize(1600, 900)
     if (s?.lanes && draft) {
       const layout = s.lanes.layout.slice()
@@ -492,7 +497,7 @@ export class Shop extends Phaser.Scene {
         }
       }
     }
-    const winterTitle = expressMode && this.page === 'title'
+    const winterTitle = !workshopMode && expressMode && this.page === 'title'
     if ((!expressMode && this.page === 'title') || (inShop && [1, 5].includes(sky(s!)))) {
       const heavy = inShop && sky(s!) === 5
       fx.lineStyle(2, 0xadd6ed, heavy ? 0.46 : 0.27)
