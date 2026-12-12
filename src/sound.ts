@@ -1,0 +1,55 @@
+let audio: AudioContext | undefined
+export let muted = false
+try {
+  muted = localStorage.getItem('shop-mute') === 'yes'
+} catch {}
+const seq = [
+  0, 7, 12, 14, 16, 14, 12, 7, -3, 4, 9, 12, 16, 12, 9, 4, -5, 2, 7, 9, 11, 14, 9, 7, -7, 0, 4, 7, 9, 7, 4,
+  0,
+]
+let beat = 0
+function note(step: number, len: number, vol: number, delay = 0, kind: OscillatorType = 'sine') {
+  if (!audio || muted || document.hidden) return
+  const o = audio.createOscillator(),
+    g = audio.createGain(),
+    t = audio.currentTime + delay
+  o.type = kind
+  o.frequency.value = 220 * 2 ** (step / 12)
+  g.gain.setValueAtTime(0.0001, t)
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.02)
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len)
+  o.connect(g).connect(audio.destination)
+  o.start(t)
+  o.stop(t + len)
+}
+export function enable() {
+  if (!audio && window.AudioContext) {
+    audio = new AudioContext()
+    setInterval(() => {
+      if (beat % 8 === 0) note(seq[beat] - 12, 3, 0.04)
+      note(seq[beat], 1.65, 0.025)
+      beat = (beat + 1) % seq.length
+    }, 560)
+  }
+  if (audio?.state === 'suspended') void audio.resume()
+}
+export function mute() {
+  muted = !muted
+  try {
+    localStorage.setItem('shop-mute', muted ? 'yes' : 'no')
+  } catch {}
+}
+export function play(type = 'click') {
+  if (type === 'deal') {
+    note(23, 0.3, 0.08)
+    note(28, 0.45, 0.06, 0.08)
+  } else if (type === 'night' || type === 'build') {
+    ;[0, 7, 12, 16, 19].forEach((v, i) => note(v, 1, 0.055, i * 0.11))
+  } else if (type === 'trip') {
+    note(5, 0.2, 0.05)
+    note(9, 0.5, 0.05, 0.14)
+  } else if (type === 'cat') {
+    note(16, 0.28, 0.036, 0, 'triangle')
+    note(21, 0.32, 0.035, 0.1, 'triangle')
+  } else note(9, 0.09, 0.026, 0, 'triangle')
+}

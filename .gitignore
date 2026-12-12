@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.vite/
+.room-data/
+*.log
+.env*
+.wrangler/
+test-results/
+*.local
+末日小卖部-单机版.html

@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "frozen": true,
+  "userWords": "可以，你按照你的思路和步骤来开发。",
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "1～4 人共同经营，单机可以离线",
+      "source": "user",
+      "assumed": true,
+      "check": {
+        "kind": "play"
+      }
+    },
+    {
+      "id": "R2",
+      "text": "同一批货可以卖掉也能留到晚上",
+      "source": "user",
+      "assumed": true,
+      "check": {
+        "kind": "play"
+      }
+    },
+    {
+      "id": "R3",
+      "text": "中文像素街区、顾客和猫",
+      "source": "user",
+      "assumed": true,
+      "check": {
+        "kind": "visual"
+      }
+    },
+    {
+      "id": "R4",
+      "text": "玩家能外出、建设、养成，100 天后可继续",
+      "source": "user",
+      "assumed": true,
+      "check": {
+        "kind": "play"
+      }
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "chosen": {
+    "domainObject": "末日街区的便利店和幸存者",
+    "focus": "卖货换钱、留物资过夜、建设街区",
+    "learningEvidence": "rules-only",
+    "audience": "单机及 2 至 4 人合作玩家",
+    "primaryDevice": "desktop",
+    "deliveryMode": "self",
+    "length": "按游戏日分段，随时存档",
+    "look": "精致2.5D等距像素风",
+    "deliveryTarget": {
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "network": "unknown",
+      "browserFloor": "unknown"
+    }
+  },
+  "assumed": [
+    "domainObject",
+    "focus",
+    "learningEvidence",
+    "audience",
+    "primaryDevice",
+    "deliveryMode",
+    "length",
+    "look",
+    "deliveryTarget"
+  ],
+  "reply": "可以，你按照你的思路和步骤来开发。",
+  "context": "玩家委托按前述《末日小卖部》方案执行，未额外发起问卷或获得单独美术验收。"
+}

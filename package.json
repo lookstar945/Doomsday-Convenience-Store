@@ -1,0 +1,25 @@
+{
+  "name": "last-shop",
+  "type": "module",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "build": "tsc --noEmit && vite build && node build-offline.mjs",
+    "dev": "vite",
+    "test": "tsx --test tests/*.test.ts",
+    "start": "tsx server/index.ts"
+  },
+  "dependencies": {
+    "phaser": "^3.90.0",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/ws": "^8.18.2",
+    "playwright": "^1.65.1",
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.15",
+    "typescript": "5.9",
+    "vite": "^7.3.8"
+  }
+}

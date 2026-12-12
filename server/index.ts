@@ -1,0 +1,111 @@
+import { createServer } from 'node:http'
+import { randomInt } from 'node:crypto'
+import {
+  existsSync,
+  readFileSync,
+  writeFileSync,
+  renameSync,
+  mkdirSync,
+  statSync,
+  createReadStream,
+} from 'node:fs'
+import { WebSocketServer } from 'ws'
+import { Table } from './room.ts'
+
+const port = Number(process.env.PORT || 4173),
+  host = process.env.HOST || '127.0.0.1'
+const server = createServer((req, res) => {
+  let path = (req.url || '/').split('?')[0]
+  if (path === '/') path = '/index.html'
+  const file = 'dist' + path
+  if (
+    !/^\/(assets\/)?[a-zA-Z0-9_-]+\.(html|js|css|png)$/.test(path) ||
+    !existsSync(file) ||
+    !statSync(file).isFile()
+  ) {
+    res.writeHead(404)
+    res.end()
+    return
+  }
+  const types: Record<string, string> = {
+    html: 'text/html',
+    js: 'application/javascript',
+    css: 'text/css',
+    png: 'image/png',
+  }
+  res.setHeader('Content-Type', types[path.split('.').pop()!] + '; charset=utf-8')
+  res.setHeader('Cache-Control', 'no-cache')
+  createReadStream(file).pipe(res)
+})
+const roomDir = port === 4173 ? '.room-data' : '.room-data/port-' + port
+mkdirSync(roomDir, { recursive: true })
+const tables = new Map<string, Table>()
+const rooms = new WebSocketServer({ server, path: '/room', maxPayload: 2048 })
+rooms.on('connection', (ws, req) => {
+  const origin = req.headers.origin
+  if (
+    origin !== 'http://' + req.headers.host &&
+    origin !== 'https://' + req.headers.host &&
+    !['http://127.0.0.1:5173', 'http://localhost:5173'].includes(origin || '')
+  ) {
+    ws.close(1008)
+    return
+  }
+  let table: Table | undefined,
+    key = '',
+    burst = 0,
+    time = 0
+  const filename = () => roomDir + '/' + key + '.json'
+  const save = () => {
+    const path = filename()
+    writeFileSync(path + '.tmp', JSON.stringify(table!.room))
+    renameSync(path + '.tmp', path)
+  }
+  const timeout = setTimeout(() => {
+    if (!table) ws.close()
+  }, 8000)
+  ws.on('close', () => {
+    clearTimeout(timeout)
+    table?.leave(ws)
+    if (!table?.online.size && tables.get(key) === table) tables.delete(key)
+  })
+  ws.on('error', () => ws.close())
+  ws.on('message', (buf) => {
+    if (Date.now() - time > 1000) {
+      time = Date.now()
+      burst = 0
+    }
+    if (++burst > 45) {
+      ws.close()
+      return
+    }
+    try {
+      const msg = JSON.parse(buf.toString())
+      if (table) {
+        if (table.handle(ws, msg)) save()
+        return
+      }
+      if (msg.create === true) {
+        do {
+          key = String(randomInt(100000, 1000000))
+        } while (tables.has(key) || existsSync(filename()))
+        table = new Table()
+      } else {
+        key = String(msg.join)
+        if (!/^\d{6}$/.test(key) || !(tables.has(key) || existsSync(filename()))) {
+          ws.send(JSON.stringify({ err: '没找到房间，请检查邀请码。', stop: true }))
+          return
+        }
+        table = tables.get(key) ?? new Table(JSON.parse(readFileSync(filename(), 'utf8')))
+      }
+      tables.set(key, table)
+      ws.send(JSON.stringify({ code: key }))
+      table.enter(ws, msg.name, msg.token)
+      save()
+    } catch {
+      ws.send(JSON.stringify({ err: '房间异常，检查服务和存档。', stop: true }))
+      ws.close()
+    }
+  })
+})
+server.listen(port, host, () => console.log('末日小卖部 http://' + host + ':' + port + '/'))
