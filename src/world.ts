@@ -1,5 +1,15 @@
 import Phaser from 'phaser'
-import { art, assignFrames, pictures, room, shopkeepers, customer, staff, outfits } from './art'
+import {
+  expressMode,
+  art,
+  assignFrames,
+  pictures,
+  room,
+  shopkeepers,
+  customer,
+  staff,
+  outfits,
+} from './art'
 import { Decor } from './decor'
 import { Field, type Expedition } from './field'
 import { jobs, routes, furniture, placementIssue, type Placement } from './lanes'
@@ -71,7 +81,7 @@ export class Shop extends Phaser.Scene {
   }
   create() {
     assignFrames(this)
-    this.bg = this.add.image(800, 450, 'title').setDisplaySize(1600, 900)
+    this.bg = this.add.image(800, 450, expressMode ? 'express' : 'title').setDisplaySize(1600, 900)
     this.decor = new Decor(this)
     this.fx = this.add.graphics().setDepth(1200)
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
@@ -202,7 +212,13 @@ export class Shop extends Phaser.Scene {
       this.field ??= new Field(this, s, outing.place, me)
       this.field.sync(outing.mask)
     }
-    const backdrop = outing ? routes[outing.place] : visible ? room(s!) : page
+    const backdrop = outing
+      ? routes[outing.place]
+      : visible
+        ? room(s!)
+        : page === 'title' && expressMode
+          ? 'express'
+          : page
     if (this.bg.texture.key !== backdrop) this.bg.setTexture(backdrop).setDisplaySize(1600, 900)
     if (s?.lanes && draft) {
       const layout = s.lanes.layout.slice()
@@ -476,7 +492,8 @@ export class Shop extends Phaser.Scene {
         }
       }
     }
-    if (this.page === 'title' || (inShop && [1, 5].includes(sky(s!)))) {
+    const winterTitle = expressMode && this.page === 'title'
+    if ((!expressMode && this.page === 'title') || (inShop && [1, 5].includes(sky(s!)))) {
       const heavy = inShop && sky(s!) === 5
       fx.lineStyle(2, 0xadd6ed, heavy ? 0.46 : 0.27)
       for (let i = 1; i < (heavy ? 370 : 142); i++) {
@@ -486,8 +503,8 @@ export class Shop extends Phaser.Scene {
           fx.lineBetween(x, y, x - 3, y + 13 + (i % 9))
       }
     }
-    if (inShop && sky(s!) >= 6) {
-      const snow = sky(s!) === 7
+    if (winterTitle || (inShop && sky(s!) >= 6)) {
+      const snow = winterTitle || sky(s!) === 7
       for (let i = 0; i < 130; i++) {
         const y = snow
           ? (i * 93 + t * (0.034 + (i % 4) * 0.009)) % 910
@@ -495,7 +512,7 @@ export class Shop extends Phaser.Scene {
         const x = snow
           ? (i * 571 + 23 * Math.cos(i + t / 1050) + 1600) % 1600
           : (i * 419 + t * (0.23 + (i % 3) * 0.07)) % 1600
-        if (y > 790 - Math.abs(x - 800) * 0.41 || y < Math.abs(x - 800) * 0.31 - 10) {
+        if (winterTitle || y > 790 - Math.abs(x - 800) * 0.41 || y < Math.abs(x - 800) * 0.31 - 10) {
           if (snow) fx.fillStyle(0xe0f6ff, 0.65).fillCircle(x, y, 1 + (i % 3))
           else fx.lineStyle(2, 0xeed5a0, 0.38).lineBetween(x, y, x + 11 + (i % 22), y + 1)
         }

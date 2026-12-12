@@ -1,11 +1,14 @@
 import './style.css'
 import './storefront.css'
 import './lanes.css'
+import './express.css'
+import * as X from './express'
+import { expressMode } from './art'
 import * as L from './lanes'
 import { atCounter, startStreet } from './street'
 import { art, installArt, rank, rankNames } from './art'
 import { Shop, startEngine, spawn } from './world'
-import { fresh, apply, offer, need, count, shelfTab, type State, type Action } from './rules'
+import { fresh, apply, orderPlan, offer, need, count, shelfTab, type State, type Action } from './rules'
 import { type View, modal, marks, hud, title, mapView, btn, fieldHud, fieldMarks, designHud } from './ui'
 import { enable, play, mute } from './sound'
 
@@ -16,8 +19,8 @@ el('game').style.setProperty('--street', 'url("' + art('title') + '")')
 // Chromium may let unrelated file URLs share one storage area. The original
 // offline build must never receive a save with the longer story inventory.
 const storyFile = import.meta.env.MODE === 'stories' && location.protocol === 'file:'
-const lanesMode = import.meta.env.MODE === 'lanes'
-const prefix = lanesMode ? 'dhs4:' : storyFile ? 'dhs3:' : 'dhs1:'
+const lanesMode = expressMode || import.meta.env.MODE === 'lanes'
+const prefix = expressMode ? 'dhs5:' : lanesMode ? 'dhs4:' : storyFile ? 'dhs3:' : 'dhs1:'
 const store = (key: string) => {
   try {
     const own = localStorage.getItem(prefix + key)
@@ -40,12 +43,15 @@ const read = (key: string): State | undefined => {
 function previousEdition(): State | undefined {
   if (lanesMode && location.protocol === 'file:') {
     try {
-      for (const key of ['dhs3:auto', 'dhs1:auto']) {
+      for (const key of expressMode
+        ? ['dhs4:auto', 'dhs3:auto', 'dhs1:auto']
+        : ['dhs3:auto', 'dhs1:auto']) {
         const prev = JSON.parse(localStorage.getItem(key) || 'null')
         if (
           prev?.version === 1 &&
           prev.street &&
-          !prev.lanes &&
+          !prev.rail &&
+          (!prev.lanes || expressMode) &&
           Array.isArray(prev.bag) &&
           Array.isArray(prev.levels)
         )
@@ -66,6 +72,8 @@ const saved = read('auto'),
   manual = read('manual')
 const v: View = {
   legacy: previousEdition(),
+  daily: expressMode ? read('daily') : undefined,
+  best: expressMode ? Number(store('best-' + X.today())) : 0,
   album: lanesMode ? collection() : { badges: 0, keepsakes: 0 },
   modal: '',
   tab: 0,
@@ -104,6 +112,16 @@ function notify(msg: string) {
 }
 function auto() {
   if (v.code || !v.s) return
+  if (v.s.rail?.daily) {
+    v.daily = v.s
+    write('daily', JSON.stringify(v.s))
+    if (v.s.mode === 'won' || v.s.mode === 'lost') {
+      const key = 'best-' + v.s.rail.daily
+      v.best = Math.max(X.score(v.s), Number(store(key)) || 0)
+      write(key, String(v.best))
+    }
+    return
+  }
   if (v.s.lanes) {
     const a = v.s.lanes
     v.album = { badges: v.album.badges | a.badges, keepsakes: v.album.keepsakes | a.keepsakes }
@@ -136,6 +154,7 @@ function render() {
   el('game').className =
     (s ? 'inside' : 'outside') + (map ? ' map' : '') + (v.placing >= 0 ? ' placing' : '')
   if (lanesMode) el('game').classList.add('lanes')
+  if (expressMode) el('game').classList.add('express')
   if (v.outing) el('game').classList.add('outing')
   if (v.draft) el('game').classList.add('designing')
   el('hud').innerHTML = v.outing
@@ -206,6 +225,7 @@ function changed(next: State, type: string, mine: boolean, by = v.id) {
     v.draft = undefined
     v.modal = ''
   }
+  if (type === 'ride' && v.modal === 'express') v.tab = -1
   if (v.modal === 'crisis' && L.crisis(next)?.done) v.modal = ''
   if (type === 'night' || type === 'perk' || type === 'endless' || before?.day !== next.day) {
     v.placing = -1
@@ -240,8 +260,14 @@ function changed(next: State, type: string, mine: boolean, by = v.id) {
   else if (next.mode === 'open' && v.modal !== 'report') notify(next.log[0])
 }
 function single(s: State) {
-  v.s = lanesMode ? L.begin(s, v.album) : import.meta.env.MODE === 'stories' ? startStreet(s) : s
-  if (v.s.lanes) {
+  v.s = expressMode
+    ? X.enable(s, v.album)
+    : lanesMode
+      ? L.begin(s, v.album)
+      : import.meta.env.MODE === 'stories'
+        ? startStreet(s)
+        : s
+  if (v.s.lanes && !v.s.rail?.daily) {
     v.s = {
       ...v.s,
       lanes: {
@@ -277,9 +303,13 @@ function main() {
   v.peers = []
   v.seats = []
   v.saved = read('auto')
+  if (expressMode) {
+    v.daily = read('daily')
+    v.best = Number(store('best-' + X.today())) || 0
+  }
   open('')
 }
-function connect(code: string, again = false) {
+function connect(code: string, again = false, daily = false) {
   if (!again) attempt = 0
   v.connected = false
   pending = false
@@ -292,7 +322,9 @@ function connect(code: string, again = false) {
   }, 9000)
   socket.onopen = () =>
     send(
-      code ? { join: code, token: store('token-' + code), name: v.name } : { create: true, name: v.name },
+      code
+        ? { join: code, token: store('token-' + code), name: v.name }
+        : { create: true, name: v.name, daily },
     )
   socket.onmessage = (e) => {
     if (ws !== socket) return
@@ -397,6 +429,63 @@ function act(cmd: string) {
     else notify('请使用浏览器的全屏模式')
     return
   }
+  if (expressMode) {
+    if (type === 'prepare' && v.s) {
+      const plan = orderPlan(v.s)
+      if (plan) operate('prepare', v.s.step, plan.cost, { at: v.s.day })
+      return
+    }
+    if (type === 'dailyMenu') {
+      v.best = Number(store('best-' + X.today())) || 0
+      return open('dailyMenu')
+    }
+    if (type === 'dailyNew' || type === 'dailyAgain') {
+      const seed = type === 'dailyAgain' && v.s?.rail?.daily ? v.s.rail.daily : X.today()
+      single(X.challenge(fresh(seed)))
+      return open('express', -1)
+    }
+    if (type === 'dailyResume' && v.daily?.rail?.daily) {
+      single(v.daily)
+      if (v.s?.mode === 'open') open('express', -1)
+      return
+    }
+    if (type === 'resultCopy' && v.s?.rail?.daily) {
+      const s = v.s,
+        r = s.rail!
+      const text =
+        '《末日小卖部》雪夜专列 · ' +
+        X.dateLabel(r.daily!) +
+        ' · ' +
+        (v.code ? '合作' : '单人') +
+        ' · ' +
+        X.result(s) +
+        ' · ' +
+        X.score(s) +
+        ' 分 · ' +
+        (X.arrived(s) ? '接回' : '车上') +
+        r.boarded +
+        ' 户 · 店况 ' +
+        s.hp +
+        '/6 · ' +
+        s.sales +
+        ' 单'
+      if (navigator.clipboard)
+        navigator.clipboard.writeText(text).then(
+          () => notify('战报已复制'),
+          () => notify(text),
+        )
+      else notify(text)
+      return
+    }
+    if (type === 'express' && v.s?.rail) return open('express', -1)
+    if (type === 'station' && v.s?.rail) {
+      v.tab = i
+      render()
+      return
+    }
+    if ((type === 'ride' || type === 'suggest') && v.s?.rail)
+      return operate(type, i, undefined, { at: v.s.day })
+  }
   if (type === 'importStory' && v.legacy && !v.saved) {
     single(v.legacy)
     notify('进度已复制，原来的存档仍然保留。')
@@ -473,24 +562,24 @@ function act(cmd: string) {
     single(v.saved)
     return
   }
-  if (type === 'save' && v.s) {
+  if (type === 'save' && v.s && !v.code && !v.s.rail?.daily) {
     v.manual = v.s
     write('manual', JSON.stringify(v.s))
     render()
     if (v.storage) notify('手动备份已保存')
     return
   }
-  if (type === 'load' && v.manual) {
+  if (type === 'load' && v.manual && !v.code && !v.s?.rail?.daily) {
     single(v.manual)
     notify('已读取手动备份')
     return
   }
-  if (type === 'create' || type === 'join') {
+  if (type === 'create' || type === 'createDaily' || type === 'join') {
     const code = type === 'join' ? (el('joincode') as HTMLInputElement).value.trim() : ''
     if (type === 'join' && !/^\d{6}$/.test(code)) return notify('请输入六位数字邀请码')
     v.name = (el('nick') as HTMLInputElement).value.replace(/[^a-zA-Z0-9\u3400-\u9fff]/g, '').slice(0, 7)
     write('name', v.name)
-    connect(code)
+    connect(code, false, type === 'createDaily')
     return
   }
   if (type === 'copy') {
@@ -612,6 +701,11 @@ document.addEventListener('keydown', (e) => {
     return
   }
   if (v.modal || v.placing >= 0 || v.s?.mode !== 'open') return
+  if (e.code === 'KeyT' && v.s?.rail) {
+    enable()
+    act('express')
+    return
+  }
   if (e.code === 'Space') {
     e.preventDefault()
     enable()

@@ -110,8 +110,9 @@ export class Table {
           conn.close()
         }
       const s = this.room.state
-      if (s.lanes && s.lanes.jobs[m.remove] !== -1) {
+      if (s.lanes && (s.lanes.jobs[m.remove] !== -1 || (s.rail?.votes[m.remove] ?? -1) >= 0)) {
         s.lanes.jobs[m.remove] = -1
+        if (s.rail) s.rail.votes[m.remove] = -1
         s.rev++
         this.broadcast({ state: s, by: -1, action: 'vacate' })
       }
@@ -119,7 +120,7 @@ export class Table {
       this.people()
       return true
     } else if (m?.action) {
-      if (p.id !== 0 && ['night', 'perk', 'endless', 'fire'].includes(m.action.type)) {
+      if (p.id !== 0 && ['night', 'perk', 'endless', 'fire', 'ride'].includes(m.action.type)) {
         this.send(ws, { err: '这项操作需由房主决定。' })
         return false
       }

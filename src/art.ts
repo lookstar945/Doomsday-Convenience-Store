@@ -2,10 +2,12 @@ import atlas from './frames.json'
 import { routes } from './lanes'
 import type { State } from './rules'
 export type Sheet = keyof typeof atlas
-const expanded = import.meta.env.MODE === 'lanes'
+export const expressMode = import.meta.env.MODE === 'express'
+const expanded = expressMode || import.meta.env.MODE === 'lanes'
 const atlases = (Object.keys(atlas) as Sheet[]).filter((k) => expanded || k !== 'furnish')
 export const pictures = [
   'title',
+  ...(expressMode ? ['express'] : []),
   'town',
   'early',
   'shop',

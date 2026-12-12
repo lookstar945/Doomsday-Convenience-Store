@@ -45,6 +45,12 @@ export function play(type = 'click') {
     note(28, 0.45, 0.06, 0.08)
   } else if (type === 'night' || type === 'build') {
     ;[0, 7, 12, 16, 19].forEach((v, i) => note(v, 1, 0.055, i * 0.11))
+  } else if (type === 'ride') {
+    for (const delay of [0, 0.32]) {
+      note(14, 0.42, 0.055, delay, 'triangle')
+      note(21, 0.45, 0.035, delay)
+    }
+    note(26, 0.6, 0.03, 0.46)
   } else if (type === 'collect') {
     note(19, 0.23, 0.049, 0, 'triangle')
     note(26, 0.28, 0.055, 0.078)

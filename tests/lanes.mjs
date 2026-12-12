@@ -2,7 +2,9 @@ import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 import { mkdirSync } from 'node:fs'
-const url = 'http://127.0.0.1:4176/'
+const express = process.argv.includes('--express')
+const url = express ? 'http://127.0.0.1:4178/' : 'http://127.0.0.1:4176/'
+const output = express ? 'test-results/express-lanes-' : 'test-results/lanes-'
 const b = await chromium.launch(),
   errors = []
 const desktop = { width: 1360, height: 768 },
@@ -28,7 +30,7 @@ const el = (p, id, base = '') => p.locator(base + ' [data-a="' + id + '"]').firs
 const click = (p, id, base) => el(p, id, base).click()
 const snap = async (p, n, d = 200) => {
   await p.waitForTimeout(d)
-  await p.screenshot({ path: 'test-results/lanes-' + n + '.jpg', quality: 92 })
+  await p.screenshot({ path: output + n + '.jpg', quality: 92 })
   const spills = await p
     .locator('.content,.lane-dock,.lane-controls,.find-mark,.duty-tags,.furnish-grid,.goalbar,.medals')
     .evaluateAll((els) =>
@@ -43,7 +45,8 @@ const snap = async (p, n, d = 200) => {
     )
   assert.deepEqual(spills, [], n + ' ' + JSON.stringify(spills))
 }
-const read = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('dhs4:auto')))
+const read = (p) =>
+  p.evaluate((key) => JSON.parse(localStorage.getItem(key)), express ? 'dhs5:auto' : 'dhs4:auto')
 const sceneClick = async (p, x, y) => {
   const box = await p.locator('canvas').boundingBox()
   await p.mouse.click(box.x + (box.width * x) / 1600, box.y + (box.height * y) / 900)
@@ -160,7 +163,7 @@ async function shopCheck() {
     assert.deepEqual(errors, [])
     console.log('Decor, four scenes, pack and collection, reload OK')
   } catch (e) {
-    await p.screenshot({ path: 'test-results/lanes-error.jpg' })
+    await p.screenshot({ path: output + 'error.jpg' })
     throw e
   } finally {
     await p.close()
@@ -271,7 +274,7 @@ async function roomCheck() {
       'Four roles, shared sale, purchase, decor, simultaneous trips, lost race, rejoin and next day OK',
     )
   } catch (e) {
-    await host.screenshot({ path: 'test-results/lanes-room-error.jpg' })
+    await host.screenshot({ path: output + 'room-error.jpg' })
     throw e
   } finally {
     for (const p of players) await p.close()
@@ -280,7 +283,7 @@ async function roomCheck() {
 
 async function offlineCheck() {
   const prior = pathToFileURL('末日小卖部-人情冷暖试玩.html').href
-  const file = pathToFileURL('末日小卖部-街巷寻宝试玩.html').href
+  const file = pathToFileURL(express ? '末日小卖部-雪夜专列试玩.html' : '末日小卖部-街巷寻宝试玩.html').href
   const p = await open(prior)
   const go = (id, scope) => click(p, id, scope)
   const close = () => go('close', '#panels')
@@ -303,6 +306,10 @@ async function offlineCheck() {
     }
     await go('importStory')
     const copied = await read(p)
+    if (express) {
+      assert(copied.rail)
+      delete copied.rail
+    }
     delete copied.lanes
     assert.deepEqual(copied, JSON.parse(old))
     await go('pause')
@@ -389,7 +396,7 @@ async function offlineCheck() {
       'Offline 0.3 copy, new controls, normal days 1–10, shared album, restore and crisis solved OK',
     )
   } catch (e) {
-    await p.screenshot({ path: 'test-results/lanes-offline-error.jpg' })
+    await p.screenshot({ path: output + 'offline-error.jpg' })
     throw e
   } finally {
     await p.close()

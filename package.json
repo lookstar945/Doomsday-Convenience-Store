@@ -12,6 +12,10 @@
     "start:lanes": "tsx server/index.ts --lanes",
     "lan:lanes": "tsx server/index.ts --lanes --lan",
     "test:lanes": "node tests/lanes.mjs",
+    "build:express": "tsc --noEmit && vite build --mode express --outDir dist-express && node build-offline.mjs --express",
+    "start:express": "tsx server/index.ts --express",
+    "lan:express": "tsx server/index.ts --express --lan",
+    "test:express": "node tests/express.mjs",
     "test": "tsx --test tests/*.test.ts",
     "start": "tsx server/index.ts"
   },

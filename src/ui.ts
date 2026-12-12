@@ -2,14 +2,18 @@ import * as R from './rules'
 import * as L from './lanes'
 import type { Draft } from './world'
 import type { Expedition } from './field'
-const lanesMode = import.meta.env.MODE === 'lanes'
+import * as X from './express'
+import * as Rail from './dispatch'
+import { box, btn, icon, square } from './controls'
+export { btn, icon } from './controls'
+const lanesMode = expressMode || import.meta.env.MODE === 'lanes'
 const streetMode = lanesMode || import.meta.env.MODE === 'stories'
 import * as street from './street'
 import * as C from './episodes'
 import { muted } from './sound'
 import type { Peer } from './world'
 import { slots } from './decor'
-import { art, symbol, rank, rankNames, thresholds, points, portrait, staff, customer } from './art'
+import { art, expressMode, rank, rankNames, thresholds, points, portrait, staff, customer } from './art'
 export type View = {
   s?: R.State
   modal: string
@@ -19,6 +23,8 @@ export type View = {
   id: number
   peers: Peer[]
   seats: { id: number; name: string }[]
+  daily?: R.State
+  best: number
   saved?: R.State
   manual?: R.State
   connected: boolean
@@ -33,57 +39,6 @@ export type View = {
   draft?: Draft
   legacy?: R.State
 }
-const pict: Record<string, string> = {
-  coin: '<path fill="#ee962a" d="M8 2h8v2h4v4h2v9h-3v3h-3v2H8v-2H5v-3H2V8h2V4h4z"/><path fill="#ffda60" d="M8 4h8v2h2v9h-2v3H7v-2H5V7h3z"/><path fill="#a6522b" d="M10 8h5v6h-5z"/>',
-  food: '<path fill="#d44436" d="M5 4h14v16H5z"/><path fill="#ffdf9c" d="M5 10h14v5H5z"/><path fill="#c2d0c3" d="M4 2h16v4H4zm0 16h16v4H4z"/><path fill="#9c4033" d="M10 11h4v3h-4z"/>',
-  water:
-    '<path fill="#75d7fc" d="M9 4h6v3l4 4v10H5V11l4-4z"/><path fill="#2781d5" d="M8 1h8v4H8zM5 13h14v5H5z"/><path fill="white" d="M8 10h2v5H8z"/>',
-  gear: '<path fill="#a7bcc9" fill-rule="evenodd" d="M9 2h6v3l2 1 3-1 2 5-3 2 1 2 2 2-3 4-3-1-2 1v3H9v-3l-2-1-3 1-3-5 3-2v-2l-3-2 3-5 3 2 2-1zM9 10v5h6v-5z"/>',
-  heart:
-    '<path fill="#f36a58" d="M2 6h2V4h6v2h4V4h6v2h2v8h-3v3h-3v2h-3v3h-2v-3H8v-2H5v-3H2z"/><path fill="#ffd7ab" d="M5 7h4v3H5z"/>',
-  star: '<path fill="#ffcf56" d="M10 2h4v4h2v2h6v4h-3v3h-2v6h-3v-2h-4v2H6v-7H4v-2H2V8h6V6h2z"/>',
-  bolt: '<path fill="#ffd95c" d="M12 1h7l-5 8h6L8 23l2-9H4z"/>',
-  sun: '<path fill="#ffcb58" d="M7 7h10v10H7zM11 1h2v4h-2zm0 18h2v4h-2zM1 11h4v2H1zm18 0h4v2h-4zM4 4h2v2H4zm14 0h2v2h-2zM4 18h2v2H4zm14 0h2v2h-2z"/>',
-  lamp: '<path fill="#ffbe58" d="M8 4h8v3h4v13H4V7h4z"/><path fill="#e15839" d="M4 6h16v3H4zm0 11h16v4H4z"/><path fill="#fff5cd" d="M10 10h4v6h-4z"/>',
-  play: '<path fill="currentColor" d="M6 3v18l14-9z"/>',
-  pause: '<path fill="currentColor" d="M5 4h5v16H5zm9 0h5v16h-5z"/>',
-}
-const paths: Record<string, string> = {
-  snow: 'M12 2v20M4 7l16 10M20 7L4 17M9 4l3 3 3-3M9 20l3-3 3 3M4 11l4-2V5M20 11l-4-2V5M4 13l4 2v4M20 13l-4 2v4',
-  wind: 'M2 8h11c5-1 1-8-2-4M3 12h16c5 0 3-8-1-5M4 16h9c5 0 4 7-1 4',
-  users: 'M3 20v-3q0-4 6-4t6 4v3M9 4a3 3 0 1 0 .01 0 M16 4a3 3 0 0 1 0 6m1 3q5 0 5 5v2',
-  book: 'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',
-  bag: 'M5 21V9l3-4h8l3 4v12zM9 5V2h6v3m-6 9h6v4H9zM2 13v6m20-6v6',
-  map: 'M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15m6 3V6',
-  hammer: 'M3 21l-1-2L13 8l-3-3 3-3 8 4 1 4-4 4-3-3z',
-  moon: 'M20 15A9 9 0 1 1 9 3Q6 17 20 15Z M17 2v6m-3-3h6',
-  close: 'M5 5l14 14M5 19 19 5',
-  right: 'M8 5l7 7-7 7',
-  back: 'M20 12H4l7-7M4 12l7 7',
-  audio: 'M2 9h5l5-5v16l-5-5H2zM16 8q4 4 0 8m3-11q7 7 0 14',
-  mute: 'M2 9h5l5-5v16l-5-5H2zM16 9l6 6m0-6-6 6',
-  save: 'M3 3h14l4 4v14H3zM7 3v6h9V3M8 21v-7h8v7',
-  shop: 'M2 10l2-7h16l2 7-3 2-4-2-3 2-4-2-3 2zM5 12v9h14v-9m-9 9v-6h4v6',
-  box: 'M2 7l10-5 10 5v10l-10 5-10-5zM2 7l10 5 10-5m-10 5v10M7 5l10 5',
-  mail: 'M2 5h20v14H2zM3 6l9 7 9-7',
-  rain: 'M6 15H5A4 4 0 0 1 5 7a6 6 0 0 1 12 0 4 4 0 0 1 1 8h-1M9 15l-2 5m7-5-2 5',
-  check: 'M3 12l6 6L21 5',
-  plus: 'M12 4v16M4 12h16',
-  minus: 'M4 12h16',
-  expand: 'M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5',
-  cat: 'M4 8V3l6 4h4l6-4v8q4 10-8 10T4 8M8 12v1m8-1v1m-5 3h2',
-  flag: 'M5 22V3l14 2-3 4 3 5-14-2',
-}
-export function icon(k: string) {
-  if (!k) return ''
-  const graphic = symbol(k)
-  if (graphic) return graphic
-  return `<svg class="ico" aria-hidden="true" viewBox="0 0 24 24">${pict[k] || `<path d="${paths[k]}" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`}</svg>`
-}
-export function btn(id: string, label: string, pic = '', cls = '', disabled = false, title = '') {
-  return `<button data-a="${id}" class="${cls}" ${disabled ? 'disabled' : ''} ${title ? 'title="' + title + '" aria-label="' + title + '"' : ''}>${icon(pic)}${label}</button>`
-}
-const square = (id: string, pic: string, title: string) => btn(id, '', pic, 'square', false, title)
 const sound = () => square('sound', muted ? 'mute' : 'audio', muted ? '开启声音' : '关闭声音')
 const tools = () => `<div class="tools">${sound()}${square('fullscreen', 'expand', '全屏')}</div>`
 const clock = (s: R.State) =>
@@ -100,15 +55,16 @@ const isHost = (v: View) => !v.code || v.id === 0
 const weatherIcon = (s: R.State) => ['sun', 'rain', 'sun', 'wind', 'snow', 'rain', 'wind', 'snow'][R.sky(s)]
 export function title(v: View) {
   return `<div class="shade"></div><div class="title-tools">${tools()}</div>
- <main id="title"><div class="eyebrow"><i></i>灯 火 街 生 存 手 记<i></i></div>
- <h1>末日<em>小卖部</em></h1><p>世界已经停摆，我的小店依然营业。</p>
+ <main id="title"><div class="eyebrow"><i></i>${expressMode ? '灯 火 街　·　雪 夜 专 列' : '灯 火 街 生 存 手 记'}<i></i></div>
+ <h1>末日<em>小卖部</em></h1><p>${expressMode ? '留一盏灯，等最后一班车。' : '世界已经停摆，我的小店依然营业。'}</p>
  <div class="menu">
  ${v.saved ? btn('continue', `继续营业 <small>第 ${v.saved.day} 天</small>`, 'play', 'gold') : ''}
  ${btn(v.saved ? 'confirmNew' : 'new', v.saved ? '新开一家店' : '开始营业', v.saved ? 'plus' : 'play', v.saved ? '' : 'gold')}
+ ${expressMode ? btn('dailyMenu', '雪夜专列 <small>每日挑战</small>', 'train', 'winter') : ''}
  ${btn('lobby', '好友联机 <small>2–4 人</small>', 'users')}
  ${btn('help', '店主手册', 'book')}
- ${lanesMode && v.legacy && !v.saved ? btn('importStory', '复制 0.3 进度 <small>第 ' + v.legacy.day + ' 天</small>', 'save') : ''}
- </div></main><footer><span>${icon('save')} ${v.storage ? '本地存档' : '临时模式 · 无法保存'}</span><span>灯火街　/　${lanesMode ? '街巷寻宝 0.4 先行版' : streetMode ? '人情冷暖 0.3 先行版' : '试玩版 0.2'}</span></footer>`
+ ${lanesMode && v.legacy && !v.saved ? btn('importStory', '复制 ' + (v.legacy.lanes ? '0.4' : '0.3') + ' 进度 <small>第 ' + v.legacy.day + ' 天</small>', 'save') : ''}
+ </div></main><footer><span>${icon('save')} ${v.storage ? '本地存档' : '临时模式 · 无法保存'}</span><span>灯火街　/　${expressMode ? '雪夜专列 0.5 先行版' : lanesMode ? '街巷寻宝 0.4 先行版' : streetMode ? '人情冷暖 0.3 先行版' : '试玩版 0.2'}</span></footer>`
 }
 export function hud(v: View) {
   const s = v.s!
@@ -227,11 +183,6 @@ const actions = (...btns: string[]) => `<div class="actions">${btns.join('')}</d
 const tabs = (n: number, names: string[]) =>
   `<div class="tabs">${names.map((t, i) => btn('tab:' + i, t, '', n === i ? 'active' : '')).join('')}</div>`
 const back = () => btn('close', '返回', 'back')
-function box(title: string, pic: string, body: string, close = true, cls = '') {
-  return `<div class="overlay"><section class="panel popup ${cls}" role="dialog" aria-label="${title}">
- <div class="head">${icon(pic)}<h2>${title}</h2>${close ? square('close', 'close', '关闭') : ''}</div>
- <div class="content">${body}</div></section></div>`
-}
 const signed = (n: number) => (n > 0 ? '+' + n : String(n))
 const bond = (s: R.State, who: number) => '好感 ' + signed(street.trust(s, who))
 function marketBanner(s: R.State) {
@@ -259,6 +210,13 @@ function supply(s: R.State, tab: number) {
   )
   return (
     tabs(tab, ['过夜物资', '日用品', '珍品']) +
+    (X.active(s) && tab === 0
+      ? note(
+          s.sold >= 4
+            ? '专列加单已到账 · 今日每种过夜物资多 2 份进货额度。'
+            : '专列加单 · 再成交 ' + (4 - s.sold) + ' 单，今日每种过夜物资可多进 2 份。',
+        )
+      : '') +
     (f ? marketBanner(s) : note('每种可上架 ' + R.capacity(s) + ' 件。进货先入库，上架后才可出售。')) +
     entries
       .filter(({ i }) => i < unlocked)
@@ -297,9 +255,9 @@ function supply(s: R.State, tab: number) {
   )
 }
 function weatherNote(s: R.State, days: number) {
-  const w = R.sky({ ...s, day: s.day + days })
+  const w = days ? R.tomorrow(s) : R.sky(s)
   return s.street
-    ? `<div class="forecast"><b>${days ? '明日' : '今日'} · ${R.weather[w]}</b> ${R.forecast[w]}</div>`
+    ? `<div class="forecast"><b>${days ? '明日' : '今日'} · ${R.weather[w]}</b> ${days ? R.forecast[w].replace('今晚', '明晚') : R.forecast[w]}</div>`
     : ''
 }
 
@@ -512,6 +470,8 @@ export function modal(v: View): string {
     host = isHost(v)
   const end = btn('main', '返回主菜单', 'back')
   const person = `<label>店员昵称<input id="nick" maxlength="7" autocomplete="off" placeholder="最多 7 个字" value="${v.name}"></label>`
+  if (expressMode && p === 'dailyMenu') return Rail.intro(v)
+  if (expressMode && p === 'replaceDaily') return Rail.confirm()
   if (p === 'album' && lanesMode) return albumPanel(v)
   if (p === 'lobby')
     return box(
@@ -519,26 +479,39 @@ export function modal(v: View): string {
       'users',
       !v.online
         ? note(
-            lanesMode
-              ? '这是离线单机版。好友联机请打开街巷寻宝的 4176 端口试玩页。'
-              : streetMode
-                ? '单机文件仅供离线试玩。人情冷暖联机测试请打开本机的 4175 端口试玩页。'
-                : '当前为离线文件。请双击项目中的「启动游戏.cmd」，从本地网页进入联机。',
+            expressMode
+              ? '这是离线单机版。请从「雪夜专列」网页开房，跨设备游玩请运行「雪夜专列-局域网开店.cmd」。'
+              : lanesMode
+                ? '这是离线单机版。好友联机请打开街巷寻宝的 4176 端口试玩页。'
+                : streetMode
+                  ? '单机文件仅供离线试玩。人情冷暖联机测试请打开本机的 4175 端口试玩页。'
+                  : '当前为离线文件。请双击项目中的「启动游戏.cmd」，从本地网页进入联机。',
           )
         : person +
-            actions(btn('create', '创建新房间', 'plus', 'gold')) +
+            actions(
+              btn('create', expressMode ? '百日开店' : '创建新房间', 'plus', 'gold'),
+              expressMode ? btn('createDaily', '合作专列', 'train', 'winter') : '',
+            ) +
             `<label>六位邀请码<input id="joincode" maxlength="6" autocomplete="off" inputmode="numeric" placeholder="输入房主的邀请码" value="${v.lastRoom}"></label>` +
             actions(btn('join', v.lastRoom ? '加入 / 重返房间' : '加入房间', 'users')) +
             note(
               '同一服务内可联机，最多 4 人。共享店铺、物资和资金，由房主收摊。联机进度单独保存在房间。',
             ) +
+            (expressMode ? note('合作专列从第 96 天开始，沿用今日挑战，队友可建议路线，房主发车。') : '') +
             note('本机服务默认仅此电脑可用。局域网需按项目说明开启，未接入公网。'),
     )
   if (p === 'help') {
     return box(
       '店主手册',
       'book',
-      tabs(v.tab, lanesMode ? ['开张', '过夜', '成长', '操作', '街巷'] : ['开张', '过夜', '成长', '操作']) +
+      tabs(
+        v.tab,
+        expressMode
+          ? ['开张', '过夜', '成长', '操作', '街巷', '专列']
+          : lanesMode
+            ? ['开张', '过夜', '成长', '操作', '街巷']
+            : ['开张', '过夜', '成长', '操作'],
+      ) +
         [
           note('停电后第一个清晨。你和橘猫守着灯火街上最后一家小卖部。') +
             (streetMode
@@ -587,7 +560,13 @@ export function modal(v: View): string {
               '点地面移动，点设施或气泡互动。也能用方向键、WASD 移动，按 E 接待。空格可快速补货或按原价成交，动用口粮时会先打开订单。',
             ),
           ) +
-            row(desc('快捷键', '1 货架　2 探索　3 建设　4 伙伴　5 日志　6 收摊。Esc 返回或暂停。')) +
+            row(
+              desc(
+                '快捷键',
+                '1 货架　2 探索　3 建设　4 伙伴　5 日志　6 收摊。Esc 返回或暂停。' +
+                  (expressMode ? 'T 查看专列。' : ''),
+              ),
+            ) +
             row(desc('存档', '每次操作后自动保存。暂停菜单可另存一份单机备份。联机房间与单机互相独立。')) +
             row(desc('好友合作', '共享物资和进度。房主选专长、解雇和收摊。点击顶栏人数查看邀请码。')),
           row(
@@ -615,6 +594,7 @@ export function modal(v: View): string {
                 '第 10 天起，每七天遇到一次持续两天的危机。去两个地点找线索或直接交付物资，提前恢复正常。',
               ),
             ),
+          Rail.guide(),
         ][v.tab] +
         actions(btn('close', v.s ? '回到店里' : '知道了', 'check', 'gold')),
     )
@@ -663,6 +643,7 @@ export function modal(v: View): string {
       false,
     )
   if (s.mode === 'won' || s.mode === 'lost') {
+    if (s.rail?.daily) return Rail.result(v)
     const win = s.mode === 'won'
     return box(
       win ? '第一百个清晨以后' : '灯火暂熄',
@@ -670,11 +651,13 @@ export function modal(v: View): string {
       `<img class="ending" src="${art(win ? 'town' : 'title')}" alt="灯火街">` +
         note(
           win
-            ? s.district === 6 && s.levels[4] === 3
-              ? '街区重生 · 灯塔照亮了温室、车站，也照亮每一扇等人回家的窗。'
-              : s.levels[4] === 3
-                ? '长明灯 · 灯塔把邻里都聚到了一起。'
-                : '守店人 · 百日已过，小店还在营业。'
+            ? s.rail && X.totalWins(s.rail) === 7
+              ? '七盏归灯 · 七趟专列全都按约抵达。车站挂起七盏红灯，橘子在最后一盏下面等你。'
+              : s.district === 6 && s.levels[4] === 3
+                ? '街区重生 · 灯塔照亮了温室、车站，也照亮每一扇等人回家的窗。'
+                : s.levels[4] === 3
+                  ? '长明灯 · 灯塔把邻里都聚到了一起。'
+                  : '守店人 · 百日已过，小店还在营业。'
             : '店况归零，街坊帮你关上了最后一扇窗。',
         ) +
         row(
@@ -683,6 +666,7 @@ export function modal(v: View): string {
             '口碑 ' + s.rep + '　灯塔 ' + s.levels[4] + '/3　' + s.log[0],
           ),
         ) +
+        (s.rail ? Rail.stats(s.rail) : '') +
         actions(
           end,
           win
@@ -695,6 +679,8 @@ export function modal(v: View): string {
     )
   }
   switch (p) {
+    case 'express':
+      return Rail.panel(v)
     case 'interior':
       return workshop(s)
     case 'jobs':
@@ -716,16 +702,18 @@ export function modal(v: View): string {
           (s.lanes ? actions(btn('album:1', '成就', 'star'), btn('jobs', '今日分工', 'users')) : '') +
           (v.code
             ? actions(btn('seats', '房间 ' + v.code, 'users'))
-            : actions(
-                btn('save', '手动备份', 'save', '', !v.storage),
-                btn(
-                  'restore',
-                  v.manual ? '读取第 ' + v.manual.day + ' 天' : '暂无备份',
-                  'book',
-                  '',
-                  !v.manual,
-                ),
-              )) +
+            : s.rail?.daily
+              ? note('挑战使用独立存档。回到主菜单，从「雪夜专列」继续。')
+              : actions(
+                  btn('save', '手动备份', 'save', '', !v.storage),
+                  btn(
+                    'restore',
+                    v.manual ? '读取第 ' + v.manual.day + ' 天' : '暂无备份',
+                    'book',
+                    '',
+                    !v.manual,
+                  ),
+                )) +
           actions(
             btn('sound', muted ? '开启声音' : '关闭声音', muted ? 'mute' : 'audio'),
             btn('fullscreen', '全屏切换', 'expand'),
@@ -781,7 +769,8 @@ export function modal(v: View): string {
         )
       const i = o.item,
         qty = o.qty,
-        have = s.shelf[i] >= qty
+        have = s.shelf[i] >= qty,
+        plan = R.orderPlan(s)
       return box(
         R.people[o.who],
         'shop',
@@ -800,15 +789,31 @@ export function modal(v: View): string {
           ) +
           (have
             ? ''
-            : note(
-                s.bag[i] ? '货架上的数量不够，先从仓库补货。' : '没有足够库存，可以进货、探索或谢绝。',
-                'danger',
-              ) +
-              actions(
-                s.bag[i] ? btn('stock:' + i, '上架 1 件', 'plus', 'gold') : '',
-                btn('stock', '进货', 'box'),
-                btn('map', '探索', 'map', '', !s.energy),
-              )) +
+            : plan
+              ? actions(
+                  btn(
+                    'prepare',
+                    plan.buy
+                      ? '配齐上架 · 买 ' + plan.buy + ' 件，花 ' + plan.cost + ' 币'
+                      : '配齐上架 · 用仓库现货',
+                    'box',
+                    'gold',
+                    plan.cost > s.cash,
+                  ),
+                  btn('stock', '货架', 'right'),
+                ) +
+                (plan.cost > s.cash
+                  ? note('钱币不足，还差 ' + (plan.cost - s.cash) + ' 币。', 'danger')
+                  : '')
+              : note(
+                  s.bag[i] ? '货架上的数量不够，先从仓库补货。' : '没有足够库存，可以进货、探索或谢绝。',
+                  'danger',
+                ) +
+                actions(
+                  s.bag[i] ? btn('stock:' + i, '上架 1 件', 'plus', 'gold') : '',
+                  btn('stock', '进货', 'box'),
+                  btn('map', '探索', 'map', '', !s.energy),
+                )) +
           (have && R.count(s, i) - qty < (R.need(s)[i] ?? 0)
             ? note('卖出后，今晚的' + R.goods[i] + '会不够。', 'danger')
             : '') +
@@ -990,6 +995,7 @@ export function modal(v: View): string {
                     btn('album:0', '街巷收藏', 'book'),
                   )
                 : '') +
+              (s.rail ? Rail.entry(s) : '') +
               row(
                 desc('点亮街区灯塔　' + s.levels[4] + '/3', '灯塔能减轻每 7 天一次的暴雨损伤。'),
                 btn('beacon', '查看', 'lamp', 'gold'),
@@ -1010,14 +1016,16 @@ export function modal(v: View): string {
                 : note('街区已全面复兴，六项工程全部竣工。')) +
               row(
                 desc(
-                  '守住 100 天　' + s.record + '/100',
+                  s.rail?.daily
+                    ? '五日挑战 · 第 ' + (s.day - 95) + ' 天'
+                    : '守住 100 天　' + s.record + '/100',
                   '累计成交 ' + s.sales + ' 单，今天收入 ' + s.income + ' 币。',
                 ),
               ) +
               row(
                 desc(
                   '下次暴雨 · 第 ' + Math.ceil(s.day / 7) * 7 + ' 天',
-                  '明日天气 · ' + R.weather[R.sky({ ...s, day: s.day + 1 })],
+                  '明日天气 · ' + R.weather[R.tomorrow(s)],
                 ),
               ) +
               (s.eventDone ? '' : actions(btn('event', street.letterTitle(s), 'mail'))) +
@@ -1061,6 +1069,7 @@ export function modal(v: View): string {
             )
             .join('') +
           (R.fees(s) ? row('伙计工资', amount(3, R.fees(s)), s.cash < R.fees(s) ? 'danger' : '') : '') +
+          Rail.notice(s, true) +
           weatherNote(s, 1) +
           crisisNote(s) +
           crisisNote(s, true) +
@@ -1100,6 +1109,7 @@ export function modal(v: View): string {
         day(s.day) + ' · ' + R.weather[R.sky(s)],
         weatherIcon(s),
         note(s.report) +
+          Rail.notice(s, false) +
           weatherNote(s, 0) +
           crisisNote(s) +
           morningNews(s) +
@@ -1130,7 +1140,7 @@ function streetNotice(v: View) {
   const s = v.s!,
     c = L.crisis(s),
     j = s.lanes!.jobs[v.id]
-  return `<aside class="duty-tags">${c && !c.done ? btn('crisis', c.name + ' · ' + L.size(c.found) + '/2', 'flag', 'mini gold sos') : ''}${btn('jobs', j < 0 ? '选职业' : L.jobs[j][0] + (L.has(s.lanes!.used, j) ? ' ✓' : ''), j < 0 ? 'users' : L.jobs[j][1], 'mini duty')}</aside>`
+  return `<aside class="duty-tags">${Rail.badge(s)}${c && !c.done ? btn('crisis', c.name + ' · ' + L.size(c.found) + '/2', 'flag', 'mini gold sos') : ''}${btn('jobs', j < 0 ? '选职业' : L.jobs[j][0] + (L.has(s.lanes!.used, j) ? ' ✓' : ''), j < 0 ? 'users' : L.jobs[j][1], 'mini duty')}</aside>`
 }
 function furnishingIcon(i: number) {
   return i === 8 ? 'prop5' : 'furn' + i

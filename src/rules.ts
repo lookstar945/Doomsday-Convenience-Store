@@ -13,6 +13,7 @@ import {
 } from './street.ts'
 import * as chapter from './episodes.ts'
 import * as L from './lanes.ts'
+import * as X from './express.ts'
 import { drawIndex, extraLetters } from './letters.ts'
 export const goods = [
   '罐头',
@@ -172,6 +173,7 @@ export const projects = [
 ]
 export type State = {
   lanes?: L.Lanes
+  rail?: X.Railway
   version: 1
   street?: Street
   rev: number
@@ -214,9 +216,15 @@ export const perk = (s: State, n: number) => Number(s.perks.includes(n))
 export function sky(s: State) {
   if (s.day === 1) return 0
   if (s.day % 7 === 0) return 5
+  if (X.active(s) && (s.day === s.rail!.start || X.deadline(s))) return 7
   if (chapter.legacyDay(s) || s.day <= 7) return rand(s, 4, 5)
   const w = rand(s, 4, 7)
   return w >= 5 ? w + 1 : w
+}
+export function tomorrow(s: State) {
+  const copy = { ...s, day: s.day + 1, rail: s.rail && { ...s.rail, votes: [...s.rail.votes] } }
+  X.openDay(copy)
+  return sky(copy)
 }
 export const forecast = [
   '晴天适合出门。',
@@ -250,11 +258,13 @@ export const fees = (s: State) =>
   Math.max(0, s.hired.reduce((a, h, i) => a + (h ? [4, 6, 3][i] : 0), 0) - 2 * perk(s, 27))
 export const need = (s: State) => {
   const w = sky(s),
-    tier = Math.min(3, Math.floor(s.day / 14))
+    tier = Math.min(3, Math.floor(s.day / 14)),
+    heat = X.heating(s)
   return [
-    1 + Number(w === 4 || w === 7) * (1 - perk(s, 19)) + tier,
-    Math.max(0, 1 + Number(w === 2 || w === 6) + tier - perk(s, 6) + 2 * Number(L.affected(s, 2))),
-    Math.max(0, (w === 5 ? 3 : w === 4 || w === 1 ? 1 : 0) + tier - perk(s, 2)),
+    1 + Number(w === 4 || w === 7) * (1 - perk(s, 19)) + tier + heat[0],
+    Math.max(0, 1 + Number(w === 2 || w === 6) + tier - perk(s, 6) + 2 * Number(L.affected(s, 2))) +
+      heat[1],
+    Math.max(0, (w === 5 ? 3 : w === 4 || w === 1 ? 1 : 0) + tier - perk(s, 2)) + heat[2],
   ]
 }
 export const threat = (s: State) =>
@@ -268,15 +278,27 @@ export const threat = (s: State) =>
       perk(s, 18),
   )
 export const shortage = (s: State) => need(s).reduce((a, n, i) => a + Math.max(0, n - count(s, i)), 0)
-export const damage = (s: State) => shortage(s) + threat(s) + Number(s.cash < fees(s))
+export const damage = (s: State) => shortage(s) + threat(s) + Number(s.cash < fees(s)) + X.lateDamage(s)
 const basePrices = [6, 5, 7, 6, 8, 5, 9, 7, 5, 11, 12, 17, 14, 15, 23]
 const wholesale = (s: State, i: number) =>
   basePrices[i] + rand(s, i + 91, 3) + Number(i < 3 && need(s)[i] > 1)
-export const buyPrice = (s: State, i: number) =>
+export const buyPrice = (s: State, i: number, offset = 0) =>
   wholesale(s, i) +
   4 * Number(i < 3 && L.affected(s, 1)) -
   perk(s, 7) -
-  2 * perk(s, 14) * Number(s.stock[i] === quota(i))
+  2 * perk(s, 14) * Number(s.rail ? !offset && !L.has(s.rail.bought, i) : s.stock[i] === quota(i))
+
+// Prepare exactly the current order. Later units respect changes in the wholesale discount.
+export function orderPlan(s: State) {
+  if (!s.rail || s.step >= s.total || s.mode !== 'open') return
+  const { item, qty } = offer(s)
+  const move = qty - s.shelf[item]
+  const buy = Math.max(0, move - s.bag[item])
+  if (move <= 0 || s.stock[item] < buy || qty > capacity(s)) return
+  let cost = 0
+  for (let k = 0; k < buy; k++) cost += buyPrice(s, item, k)
+  return { item, move, buy, cost }
+}
 export const buildCost = (s: State, i: number) => {
   const level = s.levels[i],
     beacon = i === 4
@@ -451,6 +473,7 @@ function morning(s: State) {
   )
     book.draws++
   s.day++
+  X.openDay(s)
   visitMorning(s)
   const gifts = chapter.morningGifts(s)
   if (gifts.length) s.report += ' ' + gifts.join('。') + '。'
@@ -490,13 +513,14 @@ function night(s: State) {
   s.cash = Math.max(0, s.cash - fees(s))
   if (broke) s.hired.fill(false)
   s.report = `第 ${s.day} 天 · 成交 ${s.sold} 单，收入 ${s.income} 币。${loss ? '店况 −' + loss + '。' : '平安过夜。'}${broke ? '欠薪，伙计离开了。' : ''}${products.some(Boolean) ? '夜间产出 ' + products.join(' / ') + '（食・水・件）。' : ''}`
+  s.report += X.closeDay(s)
   if (!s.hp) {
     s.mode = 'lost'
     return
   }
   s.record = s.day
   if (!s.endless && s.day === 100) {
-    s.mode = 'won'
+    s.mode = s.rail?.daily && !X.met(s) ? 'lost' : 'won'
     return
   }
   morning(s)
@@ -518,13 +542,40 @@ export function apply(prev: State, a: Action, actor = 0): State | null {
     if (i === 9) s.energy++
     if (i === 5) s.total++
     msg = '学会了「' + talents[i][0] + '」'
-  } else if (s.mode === 'won' && a.type === 'endless') {
+  } else if (s.mode === 'won' && !s.rail?.daily && a.type === 'endless') {
     s.endless = true
     morning(s)
     msg = '灯火不熄，继续无尽经营。'
   } else if (s.mode !== 'open') return null
   else
     switch (a.type) {
+      case 'prepare': {
+        const plan = orderPlan(s)
+        if (!plan || i !== s.step || j !== plan.cost || a.at !== s.day || s.cash < plan.cost) return null
+        const { item, buy, move, cost } = plan
+        s.cash -= cost
+        s.stock[item] -= buy
+        if (s.rail && buy) s.rail.bought |= 1 << item
+        s.bag[item] += buy - move
+        s.shelf[item] += move
+        msg =
+          '已配齐本单 · ' + goods[item] + '上架 ' + move + ' 件' + (cost ? '，进货 −' + cost + ' 币' : '')
+        break
+      }
+      case 'suggest': {
+        if (!s.rail || actor === 0 || a.at !== s.day || !X.quote(s, i)) return null
+        const votes = s.rail.votes
+        votes[actor] = votes[actor] === i ? -1 : i
+        msg = votes[actor] < 0 ? '已收回路线建议' : '建议专列停靠' + X.board(s.seed, s.rail.start)[i].name
+        break
+      }
+      case 'ride': {
+        if (actor !== 0 || a.at !== s.day) return null
+        const text = X.ride(s, i, (k, n) => use(s, k, n), goods)
+        if (!text) return null
+        msg = text
+        break
+      }
       case 'stock':
         if (!good || !s.bag[i] || s.shelf[i] >= capacity(s)) return null
         s.bag[i]--
@@ -542,6 +593,7 @@ export function apply(prev: State, a: Action, actor = 0): State | null {
         if (!good || !s.stock[i] || s.cash < price) return null
         s.cash -= price
         s.stock[i]--
+        if (s.rail) s.rail.bought |= 1 << i
         s.bag[i]++
         msg = `进货 · ${goods[i]} +1，钱币 −${price}`
         break
@@ -559,6 +611,7 @@ export function apply(prev: State, a: Action, actor = 0): State | null {
           s.shelf[item] -= qty
           if (i === 2) {
             s.rep += 3
+            if (s.rail) s.rail.gifted = true
             s.bag[2] += 2 * perk(s, 11)
             msg = '赠给街坊，口碑 +3' + (perk(s, 11) ? '，零件 +2' : '')
           } else {
@@ -570,6 +623,10 @@ export function apply(prev: State, a: Action, actor = 0): State | null {
             s.sold++
             if (!i || perk(s, 28)) s.rep++
             msg = `售出 ${goods[item]} × ${qty}，钱币 +${pay}${!i || perk(s, 28) ? '，口碑 +1' : ''}`
+            if (X.active(s) && s.sold === 4) {
+              for (let k = 0; k < 3; k++) s.stock[k] += 2
+              msg += ' · 专列加单，三种过夜物资今日各可多进 2 份'
+            }
           }
         }
         const kind =
