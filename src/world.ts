@@ -1,10 +1,13 @@
 import Phaser from 'phaser'
 import { art, assignFrames, pictures, room, shopkeepers, customer, staff, outfits } from './art'
 import { Decor } from './decor'
+import { Field, type Expedition } from './field'
+import { jobs, routes, furniture, placementIssue, type Placement } from './lanes'
+export type Draft = Placement & { i: number }
 import { isDone } from './episodes'
 import { offer, sky, type State } from './rules'
 export type XY = { x: number; y: number }
-export type Peer = XY & { id: number; name: string }
+export type Peer = XY & { id: number; name: string; away?: number }
 const door = { x: 780, y: 731 },
   desk = { x: 1023, y: 537 },
   shelves = { x: 649, y: 494 }
@@ -55,6 +58,9 @@ export class Shop extends Phaser.Scene {
   keys = new Set<string>()
   moved = (_: XY) => {}
   tap = (_: string) => {}
+  positionPiece = (_x: number, _y: number) => {}
+  field?: Field
+  draft?: Draft
   onReady = () => {}
   preload() {
     this.load.on('progress', (progress: number) => {
@@ -69,8 +75,12 @@ export class Shop extends Phaser.Scene {
     this.decor = new Decor(this)
     this.fx = this.add.graphics().setDepth(1200)
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (!this.state || this.lock || this.page !== 'shop') return
+      if (!this.state) return
       const { x, y } = pointer
+      if (this.draft) return this.positionPiece(Math.round(x), Math.round(y))
+      if (this.lock) return
+      if (this.field) return this.field.click(x, y)
+      if (this.page !== 'shop') return
       const cat = this.actors.get(11)?.sprite,
         npc = this.actors.get(10)?.sprite
       const hit = (o?: Phaser.GameObjects.Image) => o && o.getBounds().contains(x, y)
@@ -147,7 +157,15 @@ export class Shop extends Phaser.Scene {
       this.actors.delete(id)
     }
   }
-  sync(s: State | undefined, peers: Peer[], me: number, page: string, lock: boolean) {
+  sync(
+    s: State | undefined,
+    peers: Peer[],
+    me: number,
+    page: string,
+    lock: boolean,
+    outing?: Expedition,
+    draft?: Draft,
+  ) {
     if (!this.ready) return
     this.lock = lock
     if (lock) this.keys.clear()
@@ -172,9 +190,25 @@ export class Shop extends Phaser.Scene {
     }
     this.page = page
     const visible = page === 'shop' && !!s
-    const backdrop = visible ? room(s!) : page
+    this.draft = draft
+    if (
+      this.field &&
+      (!outing || this.field.place !== outing.place || freshShop || this.field.player !== me)
+    ) {
+      this.field.destroy()
+      this.field = undefined
+    }
+    if (outing && s) {
+      this.field ??= new Field(this, s, outing.place, me)
+      this.field.sync(outing.mask)
+    }
+    const backdrop = outing ? routes[outing.place] : visible ? room(s!) : page
     if (this.bg.texture.key !== backdrop) this.bg.setTexture(backdrop).setDisplaySize(1600, 900)
-    this.decor.display(s, visible)
+    if (s?.lanes && draft) {
+      const layout = s.lanes.layout.slice()
+      layout[draft.i] = draft
+      this.decor.display({ ...s, lanes: { ...s.lanes, layout } }, visible)
+    } else this.decor.display(s, visible)
     if (s) {
       s.hired.forEach((yes, i) => {
         if (yes && !this.actors.has(i + 21)) {
@@ -199,7 +233,9 @@ export class Shop extends Phaser.Scene {
         this.route = []
         if (s.step < s.total) {
           const a = this.actor(10, customer(offer(s).who), door)
-          a.goal = shelves
+          a.goal = s.lanes?.layout[8]
+            ? floor(s.lanes.layout[8]!.x + 130, s.lanes.layout[8]!.y - 94)
+            : shelves
           this.route = [desk]
         }
       }
@@ -216,13 +252,16 @@ export class Shop extends Phaser.Scene {
               padding: { x: 8, y: 3 },
             })
             .setOrigin(0.5, 1)
-        a.label.setText(peers.length > 1 ? p.name : '')
+        const job = s.lanes?.jobs[p.id] ?? -1
+        a.label.setText(peers.length > 1 ? p.name + (job >= 0 ? ' · ' + jobs[job][0] : '') : '')
       }
     }
-    this.actors.forEach((a) => {
-      a.sprite.setVisible(visible)
-      a.base.setVisible(visible)
-      a.label?.setVisible(visible && peers.length > 1)
+    this.actors.forEach((a, id) => {
+      const present =
+        visible && !draft && !peers.some((p) => p.id === id && id !== me && p.away !== undefined)
+      a.sprite.setVisible(present)
+      a.base.setVisible(present)
+      a.label?.setVisible(present && peers.length > 1)
     })
   }
   payment(n: number) {
@@ -269,8 +308,35 @@ export class Shop extends Phaser.Scene {
     const fx = this.fx.clear(),
       s = this.state
     const inShop = this.page === 'shop' && s
+    if (this.field && s) {
+      this.field.tick(s, t, dt, this.keys, fx, (i) => this.tap('collect:' + i))
+    }
     if (inShop) {
       this.decor.tick(t, s!, fx)
+      if (this.draft) {
+        const { x, y, i } = this.draft
+        const bad = !!placementIssue(s!, i, this.draft)
+        const color = bad ? 0xff594e : 0x81ffcf
+        fx.lineStyle(2, 0xffdf90, 0.41)
+        for (let xx = 421; xx <= 1225; xx += 47) {
+          for (let yy = 375; yy <= 739; yy += 27) {
+            const d = Math.abs(xx - 790)
+            if (
+              yy < 371 + 0.32 * d ||
+              yy > 746 - 0.36 * d ||
+              (xx > 1035 && yy > 524) ||
+              (xx < 530 && yy < 480)
+            )
+              continue
+            fx.fillStyle(0xffedb7, 0.55).fillCircle(xx, yy, 2.6)
+          }
+        }
+        const w = furniture[i].w + 36
+        fx.lineStyle(7, 0x321c21, 0.7).strokeEllipse(x, y - 6, w, 61)
+        fx.lineStyle(4, color, 0.95).strokeEllipse(x, y - 6, w, 61)
+        fx.fillStyle(color, 0.14).fillEllipse(x, y - 6, w, 61)
+        return
+      }
       if (t < this.registerUntil) {
         fx.fillStyle(0xffe781, 1).fillRect(1201, 494, 23, 9)
         const h = Math.round(21 * Math.sin(((this.registerUntil - t) * Math.PI) / 920))
@@ -302,7 +368,12 @@ export class Shop extends Phaser.Scene {
         } else {
           this.catPose = [4, 5, 6, 7, 4, 5][Math.floor(Math.random() * 6)]
           this.catAt = t + (this.catPose === 6 ? 2500 : 5800)
-          if (this.catPose !== 6) cat.goal = floor(655 + Math.random() * 305, 566 + Math.random() * 85)
+          const basket = s!.lanes?.layout[4]
+          if (basket && (this.catPose === 7 || this.catPose === 5)) {
+            cat.goal = { x: basket.x, y: basket.y - 8 }
+            this.catPose = 7
+          } else if (this.catPose !== 6)
+            cat.goal = floor(655 + Math.random() * 305, 566 + Math.random() * 85)
         }
       }
       const kitten = this.actors.get(13)

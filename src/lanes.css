@@ -1,0 +1,654 @@
+/* 街巷寻宝 */
+.lanes .goalbar {
+  gap: 0.65em;
+}
+.duty-tags {
+  position: absolute;
+  top: calc(2vh + 5.75rem);
+  right: 2vw;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.7em;
+}
+.duty-tags .mini,
+.lanes .goalbar .mini {
+  font-size: clamp(12px, 1.05vw, 18px);
+  min-height: 2.75em;
+}
+.lanes .goalbar .decorate .ico {
+  height: 1.75em;
+  width: 1.5em;
+}
+.lanes .sos {
+  min-width: 8em;
+}
+.lanes .on-duty {
+  color: #286252;
+}
+.lanes.designing #scene,
+.lanes.outing #scene {
+  cursor: crosshair;
+}
+.lane-top,
+.lane-dock,
+.field-base {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1.1em;
+  padding: 0.68em 1em;
+  color: #ffe6b2;
+}
+.lane-top {
+  top: max(14px, 3vh);
+  white-space: nowrap;
+}
+.lane-top strong {
+  font-size: 1.14em;
+  letter-spacing: 0.06em;
+}
+.lane-top span,
+.field-base b,
+.lane-controls b,
+.lane-banner,
+.lane-controls,
+.pack,
+.lane-banner strong {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.lane-top span {
+  border-left: 1px solid #a87041;
+  padding-left: 1em;
+}
+.lane-top > .ico {
+  width: 2.8em;
+  height: 2.8em;
+}
+.lane-dock {
+  bottom: max(15px, 3.5vh);
+  flex-direction: column;
+  gap: 0.8em;
+  padding: 1em 1.25em;
+}
+.lane-dock,
+.lane-top,
+.field-base {
+  max-width: 96vw;
+}
+.lane-controls {
+  gap: 1.1em;
+  white-space: nowrap;
+}
+.lane-controls b {
+  color: #ffda8e;
+}
+.lane-status {
+  font-size: 0.92em;
+  line-height: 1.42;
+  text-align: center;
+  color: #ffebc6;
+  letter-spacing: 0.025em;
+}
+.lane-status.warn {
+  color: #ffb295;
+}
+.placement-dock {
+  min-width: min(23em, 94vw);
+}
+.pack {
+  gap: 0.75em;
+}
+.pack button,
+.pack-empty {
+  min-width: 5.25em;
+  min-height: 2.9em;
+  font-size: 0.9em;
+}
+.pack button {
+  padding: 0.47em 0.65em;
+}
+.pack button .ico,
+.lane-controls b .ico {
+  height: 1.65em;
+  width: 1.65em;
+}
+.pack-empty {
+  display: grid;
+  place-items: center;
+  border: 1px dashed #bf9367;
+  border-radius: 4px;
+  color: #d6aa6f;
+  background: #160e1099;
+}
+.field-base {
+  left: 2vw;
+  top: 4vh;
+  transform: none;
+  flex-direction: column;
+  gap: 0.38em;
+  align-items: flex-start;
+  color: #fff0cf;
+  font-size: 0.92em;
+}
+.field-base b {
+  color: #ffcd7b;
+}
+.field-base small {
+  color: #8ee5c7;
+  font-weight: bold;
+}
+.find-mark {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 5px));
+  z-index: 1;
+}
+#game.lanes .find-mark button:not(.gold) {
+  min-height: 2.6em;
+  line-height: 1.15;
+  color: #4b271a;
+  background: linear-gradient(#fff8dd, #fbdc97);
+  text-shadow: 0 1px #fff8;
+  border: 2px solid #fff0bb;
+  box-shadow:
+    0 0 0 2px #643119,
+    0 4px 0 #502616,
+    0 7px 12px #1a0c2170;
+  padding: 0.38em 0.66em;
+  font-size: clamp(11px, 1.04vw, 20px);
+  gap: 0.37em;
+  border-radius: 8px;
+}
+#game.lanes .find-mark button:after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 6px);
+  top: 100%;
+  width: 12px;
+  height: 9px;
+  background: #703813;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  margin-top: 2px;
+}
+#game.lanes .find-mark small {
+  color: inherit;
+  display: block;
+  font-size: 0.78em;
+  margin-top: 0.28em;
+  letter-spacing: 0.03em;
+  font-weight: 700;
+}
+#game.lanes .find-mark .ico {
+  width: 1.65em;
+  height: 1.65em;
+}
+#game.lanes .find-mark.memory button:not(.gold) {
+  background: linear-gradient(#ebfff0, #80e2ce);
+  color: #154b49;
+  border-color: #d9fff3;
+}
+#game.lanes .find-mark.risk button:not(.gold) {
+  background: linear-gradient(#fff0d7, #ffac80);
+  color: #772611;
+  border-color: #ffdbac;
+}
+.lane-banner {
+  background: #e6b56750;
+  border: 1px solid #ce905298;
+  justify-content: space-between;
+  border-radius: 6px;
+  padding: 0.6em 0.9em;
+}
+.lane-banner strong {
+  margin-right: auto;
+}
+.furnish-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75em;
+  margin: 0.85em 0 1.2em;
+}
+.lanes .content .furnish-grid button.swatch:not(.gold) {
+  display: grid;
+  justify-items: center;
+  background: linear-gradient(#fff2d3, #f3d4a1);
+  width: 100%;
+  padding: 0.55em 0.1em;
+  gap: 0.34em;
+  color: #532b1d;
+  text-shadow: 0 1px #fff4d6;
+  border: 1px solid #a66735;
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 2px #ffebc0,
+    0 3px #875127,
+    0 4px 5px #784b243b;
+}
+.furnish-cell .swatch .ico {
+  width: 4.75em;
+  height: 4.35em;
+}
+.furnish-cell .swatch small {
+  font-size: 0.76em;
+  color: #2c6850;
+  letter-spacing: 0;
+}
+.furnish-cell.locked .swatch .ico {
+  filter: sepia(0.65) saturate(0.38);
+  opacity: 0.67;
+}
+.furnish-cell.locked .swatch small {
+  color: #7c5536;
+}
+.furnish-cell .swatch strong {
+  font-size: 0.97em;
+}
+.album-line {
+  padding: 0.84em 0;
+  border-bottom: 1px dashed #ac713b88;
+}
+.album-line > div {
+  display: flex;
+  gap: 0.52em;
+  align-items: center;
+}
+.album-line > div + div {
+  margin-top: 0.36em;
+}
+.album-line .ico {
+  width: 2.2em;
+  height: 2.2em;
+}
+.album-line small {
+  margin-left: auto;
+  color: #7b472f;
+}
+.album-line span {
+  padding: 0.52em 0.12em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  flex: 1;
+  font-size: 0.89em;
+  color: #8e694a;
+  border: 1px dashed #b48a5d;
+  border-radius: 5px;
+}
+.album-line span.found {
+  background: #e3efd1;
+  color: #2b5940;
+  border: 1px solid #7d9351;
+  font-weight: bold;
+}
+.album-line .found .ico {
+  width: 1.1em;
+  height: 1.1em;
+}
+.medals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.56em;
+  margin: 1em 0;
+}
+.medal {
+  display: flex;
+  align-items: center;
+  padding: 0.55em 0.45em;
+  gap: 0.67em;
+  border: 1px dashed #ab794b7d;
+  background: #bf8e5021;
+  border-radius: 6px;
+}
+.medal:not(.earned) .ico {
+  opacity: 0.55;
+  filter: saturate(0.08);
+}
+.medal.earned {
+  color: #754213;
+  background: linear-gradient(155deg, #fff1b8, #ffda8d);
+  border: 1px solid #c88732;
+  box-shadow: inset 0 0 0 2px #fff3c4;
+}
+.medal strong,
+.medal small {
+  display: block;
+}
+.medal small {
+  font-size: 0.79em;
+  line-height: 1.43;
+  color: #765239;
+  margin-top: 0.35em;
+}
+.medal .ico {
+  width: 2.44em;
+  height: 2.44em;
+}
+.expedition-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  min-height: 9em;
+  gap: 0.7em;
+  overflow: hidden;
+  padding: 1em;
+  margin: 0.72em 0;
+  border-radius: 8px;
+  border: 2px solid #78421e;
+  box-shadow: 0 2px #e7b872;
+  color: #fff4ce;
+  text-shadow: 0 2px 3px #1a1023;
+}
+.expedition-card img,
+.expedition-card:after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.expedition-card:after {
+  content: '';
+  background: linear-gradient(transparent, #29181338 34%, #1e1020f6);
+  z-index: -1;
+}
+.expedition-card strong,
+.expedition-card small {
+  display: block;
+  line-height: 1.42;
+}
+.expedition-card small {
+  color: #ffdfa4;
+  margin-top: 0.3em;
+}
+@media (max-width: 1050px) {
+  .lanes .goalbar .mini[data-a='help'] {
+    display: none;
+  }
+  .lane-top,
+  .field-base,
+  .lane-dock {
+    font-size: 13px;
+  }
+  .field-base {
+    left: 1.8vw;
+    max-width: 22vw;
+  }
+  .duty-tags {
+    top: calc(2vh + 4.9rem);
+  }
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  .lanes .goalbar {
+    width: 92vw;
+    gap: 2vw;
+    justify-content: space-between;
+    left: 4vw;
+  }
+  .lanes .goalbar .shop-rank small,
+  .lanes .goalbar .scrapbook .ico {
+    display: none;
+  }
+  .lanes .goalbar .mini {
+    font-size: 12px;
+    padding: 0.46em 0.56em;
+    min-height: 3em;
+  }
+  .duty-tags {
+    top: calc(48% + 37vw + 0.95em);
+    bottom: auto;
+    right: 4vw;
+    flex-direction: row;
+    gap: 0.7em;
+    font-size: 13px;
+  }
+  .duty-tags .mini {
+    min-height: 2.6em;
+    padding: 0.38em 0.75em;
+  }
+  .lanes.outing #world {
+    width: 123vw;
+    top: 46%;
+  }
+  .lanes.designing #world {
+    width: 131vw;
+    top: 46%;
+  }
+  .lane-top {
+    top: 5vh;
+    padding: 0.7em 0.76em;
+    gap: 0.8em;
+  }
+  .lane-top span {
+    padding-left: 0.6em;
+  }
+  .field-base {
+    left: 50%;
+    transform: translateX(-50%);
+    top: calc(5vh + 6.1em);
+    max-width: 94vw;
+    white-space: nowrap;
+    align-items: center;
+    gap: 0.3em;
+    padding: 0.6em 1em;
+  }
+  .lane-dock {
+    bottom: 4.5vh;
+    width: 92vw;
+    gap: 0.75em;
+    padding: 0.86em 0.6em;
+  }
+  .lane-controls {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.9em;
+  }
+  .lane-status {
+    font-size: 0.91em;
+  }
+  .pack {
+    order: -1;
+    width: 100%;
+    justify-content: center;
+    gap: 0.62em;
+  }
+  .pack button,
+  .pack-empty {
+    font-size: 12px;
+    padding: 0.4em 0.43em;
+    min-width: 5em;
+  }
+  .pack button .ico {
+    width: 1.3em;
+    height: 1.3em;
+  }
+  #game.lanes .find-mark button:not(.gold) {
+    min-height: 31px;
+    gap: 0.22em;
+    border-radius: 5px;
+    padding: 0.28em 0.47em;
+    border-width: 1px;
+    font-size: 11px;
+  }
+  #game.lanes .find-mark .ico {
+    display: none;
+  }
+  #game.lanes .find-mark.memory .ico {
+    display: inline-grid;
+    width: 1.12em;
+    height: 1.12em;
+  }
+  .expedition-card {
+    padding: 0.77em;
+    min-height: 10em;
+  }
+  .expedition-card button {
+    padding: 0.66em 0.73em;
+  }
+  .expedition-card strong {
+    font-size: 0.94em;
+  }
+  .furnish-cell .swatch small {
+    font-size: clamp(9px, 2.45vw, 12px);
+  }
+  .medal {
+    padding: 0.53em 0.38em;
+    gap: 0.45em;
+  }
+  .medal .ico {
+    width: 1.94em;
+    height: 1.94em;
+  }
+  .medal small {
+    font-size: 0.76em;
+  }
+  .album-line small {
+    font-size: 0.76em;
+  }
+}
+@media (max-width: 374px) and (orientation: portrait) {
+  .lanes .goalbar .shop-rank .ico {
+    display: none;
+  }
+  .lanes .goalbar .mini {
+    font-size: 11px;
+    padding-inline: 0.36em;
+  }
+
+  .pack button .ico {
+    display: none;
+  }
+}
+@media (max-height: 680px) and (orientation: portrait) {
+  .field-base {
+    top: calc(3vh + 5em);
+    font-size: 11px;
+    flex-direction: row;
+    gap: 0.6em;
+  }
+  .field-base small {
+    display: none;
+  }
+  .lane-top {
+    top: 2.5vh;
+  }
+  .lane-dock {
+    bottom: 2.7vh;
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .lane-top,
+  .field-base,
+  .lane-dock {
+    font-size: 11px;
+    padding: 0.42em 0.75em;
+    gap: 0.76em;
+  }
+  .lane-top {
+    top: 2.5vh;
+  }
+  .lane-dock {
+    bottom: 2.5vh;
+    width: max-content;
+    flex-direction: row;
+    gap: 1em;
+  }
+  .lane-status {
+    flex: 0 1 16em;
+    min-width: 11em;
+    max-width: 16em;
+    font-size: 10px;
+  }
+  .lane-controls {
+    gap: 0.66em;
+  }
+  .field-base {
+    left: 1.3vw;
+    top: 2.5vh;
+  }
+  #game.lanes .find-mark button:not(.gold) {
+    font-size: 10px;
+    padding: 0.32em 0.42em;
+  }
+  #game.lanes .find-mark .ico {
+    width: 1.35em;
+    height: 1.35em;
+  }
+  .duty-tags {
+    top: calc(2vh + 3.8rem);
+    right: 1.5vw;
+  }
+  .lanes .goalbar,
+  .duty-tags {
+    gap: 0.48em;
+  }
+  .lanes .goalbar .mini,
+  .duty-tags .mini {
+    font-size: 11px;
+    min-height: 2.5em;
+    padding: 0.33em 0.57em;
+  }
+  .lanes .goalbar .shop-rank small,
+  .lanes .goalbar .scrapbook {
+    display: none;
+  }
+  .lanes .goalbar .decorate .ico {
+    height: 1.35em;
+  }
+}
+.touch-hint {
+  display: none;
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  .desktop-hint {
+    display: none;
+  }
+  .touch-hint {
+    display: inline;
+  }
+}
+@media (max-width: 740px) and (orientation: portrait) and (min-aspect-ratio: 54/100) {
+  .lanes .goalbar {
+    display: flex;
+  }
+  .duty-tags {
+    top: calc(2.4vh + 8.55rem);
+    right: 3vw;
+  }
+  .lanes .goalbar {
+    width: 67vw;
+    gap: 0.6em;
+    justify-content: flex-start;
+  }
+  .lanes .goalbar .shop-rank,
+  .lanes:has(.sos) .goalbar .scrapbook {
+    display: none;
+  }
+  .lanes .goalbar .mini,
+  .duty-tags .mini {
+    font-size: 11px;
+    padding-inline: 0.5em;
+    min-height: 2.8em;
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .lanes .goalbar {
+    display: flex;
+    align-items: flex-start;
+    top: calc(2vh + 3.8rem);
+  }
+  .lanes .goalbar .shop-rank {
+    display: none;
+  }
+  .lanes .pack button,
+  .lanes .pack-empty {
+    min-width: 4em;
+  }
+}

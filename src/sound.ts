@@ -45,6 +45,11 @@ export function play(type = 'click') {
     note(28, 0.45, 0.06, 0.08)
   } else if (type === 'night' || type === 'build') {
     ;[0, 7, 12, 16, 19].forEach((v, i) => note(v, 1, 0.055, i * 0.11))
+  } else if (type === 'collect') {
+    note(19, 0.23, 0.049, 0, 'triangle')
+    note(26, 0.28, 0.055, 0.078)
+  } else if (type === 'furnish' || type === 'relief' || type === 'forage') {
+    ;[5, 12, 17, 21].forEach((n, i) => note(n, 0.48, 0.052, i * 0.069))
   } else if (type === 'trip') {
     note(5, 0.2, 0.05)
     note(9, 0.5, 0.05, 0.14)

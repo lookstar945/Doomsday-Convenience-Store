@@ -13,13 +13,27 @@ import { WebSocketServer } from 'ws'
 import { Table } from './room.ts'
 import { startStreet } from '../src/street.ts'
 
+import { begin } from '../src/lanes.ts'
+const lanes = process.argv.includes('--lanes')
 const stories = process.argv.includes('--stories')
-const port = stories ? 4175 : Number(process.env.PORT || 4173),
-  host = stories ? '127.0.0.1' : process.env.HOST || '127.0.0.1'
+const port = lanes
+    ? process.argv.includes('--lan')
+      ? 4177
+      : 4176
+    : stories
+      ? 4175
+      : Number(process.env.PORT || 4173),
+  host = lanes
+    ? process.argv.includes('--lan')
+      ? '0.0.0.0'
+      : '127.0.0.1'
+    : stories
+      ? '127.0.0.1'
+      : process.env.HOST || '127.0.0.1'
 const server = createServer((req, res) => {
   let path = (req.url || '/').split('?')[0]
   if (path === '/') path = '/index.html'
-  const file = (stories ? 'dist-stories' : 'dist') + path
+  const file = (lanes ? 'dist-lanes' : stories ? 'dist-stories' : 'dist') + path
   if (
     !/^\/(assets\/)?[a-zA-Z0-9_-]+\.(html|js|css|png)$/.test(path) ||
     !existsSync(file) ||
@@ -100,7 +114,8 @@ rooms.on('connection', (ws, req) => {
         }
         table = tables.get(key) ?? new Table(JSON.parse(readFileSync(filename(), 'utf8')))
       }
-      if (stories) table.room.state = startStreet(table.room.state)
+      if (lanes) table.room.state = begin(table.room.state)
+      else if (stories) table.room.state = startStreet(table.room.state)
       tables.set(key, table)
       ws.send(JSON.stringify({ code: key }))
       table.enter(ws, msg.name, msg.token)

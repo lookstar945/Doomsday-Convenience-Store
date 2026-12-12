@@ -1,4 +1,9 @@
 import * as R from './rules'
+import * as L from './lanes'
+import type { Draft } from './world'
+import type { Expedition } from './field'
+const lanesMode = import.meta.env.MODE === 'lanes'
+const streetMode = lanesMode || import.meta.env.MODE === 'stories'
 import * as street from './street'
 import * as C from './episodes'
 import { muted } from './sound'
@@ -23,6 +28,10 @@ export type View = {
   placing: number
   tip: string
   online: boolean
+  album: L.Album
+  outing?: Expedition
+  draft?: Draft
+  legacy?: R.State
 }
 const pict: Record<string, string> = {
   coin: '<path fill="#ee962a" d="M8 2h8v2h4v4h2v9h-3v3h-3v2H8v-2H5v-3H2V8h2V4h4z"/><path fill="#ffda60" d="M8 4h8v2h2v9h-2v3H7v-2H5V7h3z"/><path fill="#a6522b" d="M10 8h5v6h-5z"/>',
@@ -98,7 +107,8 @@ export function title(v: View) {
  ${btn(v.saved ? 'confirmNew' : 'new', v.saved ? '新开一家店' : '开始营业', v.saved ? 'plus' : 'play', v.saved ? '' : 'gold')}
  ${btn('lobby', '好友联机 <small>2–4 人</small>', 'users')}
  ${btn('help', '店主手册', 'book')}
- </div></main><footer><span>${icon('save')} ${v.storage ? '本地存档' : '临时模式 · 无法保存'}</span><span>灯火街　/　${import.meta.env.MODE === 'stories' ? '人情冷暖 0.3 先行版' : '试玩版 0.2'}</span></footer>`
+ ${lanesMode && v.legacy && !v.saved ? btn('importStory', '复制 0.3 进度 <small>第 ' + v.legacy.day + ' 天</small>', 'save') : ''}
+ </div></main><footer><span>${icon('save')} ${v.storage ? '本地存档' : '临时模式 · 无法保存'}</span><span>灯火街　/　${lanesMode ? '街巷寻宝 0.4 先行版' : streetMode ? '人情冷暖 0.3 先行版' : '试玩版 0.2'}</span></footer>`
 }
 export function hud(v: View) {
   const s = v.s!
@@ -126,7 +136,8 @@ export function hud(v: View) {
    .map((g, i) => resource(R.icons[i], R.count(s, i), g))
    .join('')}${resource('heart', s.hp + '/6', '店况')}${resource('star', s.rep, '口碑')}</div>
  <div class="tools">${v.code ? btn('seats', v.peers.length + '/4', 'users', 'online') : ''}${sound()}${square('pause', 'pause', '暂停与存档')}</div></header>
- <div class="goalbar">${btn('journal', `<span>${rankNames[rank(s) - 1]}<small>店铺等级 ${rank(s)} / 5</small></span>`, 'lamp', 'mini shop-rank')}${btn('help', '手册', 'book', 'mini')}${storyButton(s)}</div>
+ <div class="goalbar">${btn('journal', `<span>${rankNames[rank(s) - 1]}<small>店铺等级 ${rank(s)} / 5</small></span>`, 'lamp', 'mini shop-rank')}${btn('help', '手册', 'book', 'mini')}${storyButton(s)}${s.lanes ? btn('interior', '装修', 'furn1', 'mini decorate') + btn('album:0', '收藏', 'star', 'mini scrapbook') : ''}</div>
+ ${s.lanes ? streetNotice(v) : ''}
  <div class="foot">
  <div class="ribbon">${btn(primary, `<span>${s.step}/${s.total}</span> ${hint}${icon('right')}`, '', 'hint')}
  ${quick}${btn(
@@ -164,7 +175,9 @@ export function marks(v: View) {
   const s = v.s!,
     o = R.offer(s)
   if (v.placing >= 0)
-    return slots.map(([x, y], i) => mark('place:' + i, x, y, '', 'plus', 'socket')).join('')
+    return slots
+      .map(([x, y], i) => (L.blocks(s, i) ? '' : mark('place:' + i, x, y, '', 'plus', 'socket')))
+      .join('')
   const sale = s.step < s.total
   return (
     mark('stock', 448, 247, '货架', 'box') +
@@ -177,7 +190,7 @@ export function marks(v: View) {
           405,
           street.atCounter(s)
             ? '<b>' + returningName(s) + '回来了</b>'
-            : `<b>${R.goods[o.item]} ×${o.qty}</b><span>${icon('coin')}${o.price}</span>`,
+            : `<b>${R.goods[o.item]} ×${o.qty}</b><span>${icon('coin')}${o.price + (L.working(s, v.id, 0) ? 5 : 0)}</span>`,
           street.atCounter(s) ? 'mail' : R.icons[o.item],
           'sale',
         )
@@ -198,8 +211,10 @@ export function mapView(v: View) {
     xy
       .map(([x, y], i) => {
         const t = R.trip(s, i),
-          seen = s.visited.includes(i)
-        return `<div class="pin" style="left:${x}%;top:${y}%">${btn('visit:' + i, `<span>${C.errands(s, i).length ? '<b class="quest-flag">委托</b>' : ''}${R.places[i]}<small>${seen ? '已搜过' : R.goods[t.item] + ' ×' + t.amount + (i === 0 ? ' ＋' + t.cash + ' 币' : '')}</small></span>`, seen ? 'check' : R.icons[t.item], seen ? '' : 'gold', seen || !s.energy)}</div>`
+          seen = s.visited.includes(i),
+          crisis = L.crisis(s),
+          there = v.peers.some((p) => p.id !== v.id && p.away === i)
+        return `<div class="pin" style="left:${x}%;top:${y}%">${btn('visit:' + i, `<span>${C.errands(s, i).length ? '<b class="quest-flag">委托</b>' : crisis && !crisis.done && crisis.paths.includes(i) && !L.has(crisis.found, i) ? '<b class="quest-flag">求助</b>' : ''}${R.places[i]}<small>${seen ? '已搜过' : there ? '队友搜索中' : R.goods[t.item] + ' ×' + t.amount + (i === 0 ? ' ＋' + t.cash + ' 币' : '')}</small></span>`, seen ? 'check' : R.icons[t.item], seen ? '' : 'gold', seen || !s.energy)}</div>`
       })
       .join('') +
     `</div><div class="mapfoot">${!s.energy ? '今天走累了，明天再来吧。' : C.errands(s).length ? '标有委托的地点能顺路办事。' : R.featured(s) ? R.places[R.featured(s)!.place] + '有热销品 · ' + R.goods[R.featured(s)!.item] : '选一个地点探索，每次消耗 1 次机会。'}</div>`
@@ -497,15 +512,18 @@ export function modal(v: View): string {
     host = isHost(v)
   const end = btn('main', '返回主菜单', 'back')
   const person = `<label>店员昵称<input id="nick" maxlength="7" autocomplete="off" placeholder="最多 7 个字" value="${v.name}"></label>`
+  if (p === 'album' && lanesMode) return albumPanel(v)
   if (p === 'lobby')
     return box(
       '好友联机',
       'users',
       !v.online
         ? note(
-            import.meta.env.MODE === 'stories'
-              ? '单机文件仅供离线试玩。人情冷暖联机测试请打开本机的 4175 端口试玩页。'
-              : '当前为离线文件。请双击项目中的「启动游戏.cmd」，从本地网页进入联机。',
+            lanesMode
+              ? '这是离线单机版。好友联机请打开街巷寻宝的 4176 端口试玩页。'
+              : streetMode
+                ? '单机文件仅供离线试玩。人情冷暖联机测试请打开本机的 4175 端口试玩页。'
+                : '当前为离线文件。请双击项目中的「启动游戏.cmd」，从本地网页进入联机。',
           )
         : person +
             actions(btn('create', '创建新房间', 'plus', 'gold')) +
@@ -520,10 +538,10 @@ export function modal(v: View): string {
     return box(
       '店主手册',
       'book',
-      tabs(v.tab, ['开张', '过夜', '成长', '操作']) +
+      tabs(v.tab, lanesMode ? ['开张', '过夜', '成长', '操作', '街巷'] : ['开张', '过夜', '成长', '操作']) +
         [
           note('停电后第一个清晨。你和橘猫守着灯火街上最后一家小卖部。') +
-            (import.meta.env.MODE === 'stories'
+            (streetMode
               ? row(
                   desc(
                     '老周借水',
@@ -548,8 +566,8 @@ export function modal(v: View): string {
           note('攒足 35 币、5 个零件和 6 点口碑，修好第一层灯塔。守住 100 天后可以继续无尽模式。') +
             row(
               desc(
-                import.meta.env.MODE === 'stories' ? '每局最多学 15 项专长' : '每 3 天选择专长',
-                import.meta.env.MODE === 'stories'
+                streetMode ? '每局最多学 15 项专长' : '每 3 天选择专长',
+                streetMode
                   ? '前 18 天每 3 天选一次，之后每 9 天选一次。第 6 天起可抽到全部 30 项中的任意一项。'
                   : '最多三选一，共 12 项。用省水、贸易、改造等能力发展店铺。',
               ),
@@ -557,7 +575,7 @@ export function modal(v: View): string {
             row(
               desc('社区和伙伴', '处理来信和喂猫都能改变口碑。雇人后每晚发薪，欠薪会失去伙计和 1 点店况。'),
             ) +
-            (import.meta.env.MODE === 'stories'
+            (streetMode
               ? row(
                   desc('日用品与珍品', '第 4、10、21、42 天陆续上新。热销品有额外利润，可去指定地点找货。'),
                 )
@@ -572,6 +590,31 @@ export function modal(v: View): string {
             row(desc('快捷键', '1 货架　2 探索　3 建设　4 伙伴　5 日志　6 收摊。Esc 返回或暂停。')) +
             row(desc('存档', '每次操作后自动保存。暂停菜单可另存一份单机备份。联机房间与单机互相独立。')) +
             row(desc('好友合作', '共享物资和进度。房主选专长、解雇和收摊。点击顶栏人数查看邀请码。')),
+          row(
+            desc(
+              '亲自搜索',
+              '探索 → 选择地点 → 亲自搜索。点物品走近拾取，点背包放回。带回店里才消耗 1 次机会，并自动办理当地的差事。',
+            ),
+          ) +
+            row(
+              desc(
+                '街巷收藏',
+                '青绿色标记是纪念品。四个地点各有三件，每处收集首件就能解锁一件家具。红色标记有损坏店铺的风险。',
+              ),
+            ) +
+            row(
+              desc(
+                '装修',
+                '选家具后点地板试摆，转向或微调，再确认。地毯可铺在家具下。主货架能搬动，不能收起。',
+              ),
+            ) +
+            row(desc('今日分工', '在伙伴页选职业。每天每种能力最多用一次，单机也可以选。')) +
+            row(
+              desc(
+                '街区求助',
+                '第 10 天起，每七天遇到一次持续两天的危机。去两个地点找线索或直接交付物资，提前恢复正常。',
+              ),
+            ),
         ][v.tab] +
         actions(btn('close', v.s ? '回到店里' : '知道了', 'check', 'gold')),
     )
@@ -652,6 +695,12 @@ export function modal(v: View): string {
     )
   }
   switch (p) {
+    case 'interior':
+      return workshop(s)
+    case 'jobs':
+      return jobsPanel(v)
+    case 'crisis':
+      return crisisPanel(s)
     case 'pause':
       return box(
         v.code ? '联机菜单' : '暂歇片刻',
@@ -664,6 +713,7 @@ export function modal(v: View): string {
             (v.code ? '其他玩家仍可操作' : v.storage ? '已自动存档' : '浏览器禁止保存'),
         ) +
           actions(btn('close', '继续经营', 'play', 'gold'), btn('help', '手册', 'book')) +
+          (s.lanes ? actions(btn('album:1', '成就', 'star'), btn('jobs', '今日分工', 'users')) : '') +
           (v.code
             ? actions(btn('seats', '房间 ' + v.code, 'users'))
             : actions(
@@ -692,12 +742,15 @@ export function modal(v: View): string {
               row(
                 desc(
                   q.name + (q.id === 0 ? ' · 房主' : '') + (q.id === v.id ? '（我）' : ''),
-                  v.peers.some((a) => a.id === q.id) ? '在线' : '离线',
+                  (v.peers.some((a) => a.id === q.id)
+                    ? (R.places[v.peers.find((a) => a.id === q.id)?.away ?? -1] ?? '在线')
+                    : '离线') + (s.lanes ? ' · ' + (L.jobs[s.lanes.jobs[q.id]]?.[0] ?? '待分工') : ''),
                 ),
                 host && q.id !== 0 ? btn('remove:' + q.id, '移除') : '',
               ),
             )
             .join('') +
+          (s.lanes ? actions(btn('jobs', '选择职业', 'users')) : '') +
           actions(btn('copy', '复制邀请码', 'mail'), btn('close', '回到店里', 'check', 'gold')),
       )
     case 'stock':
@@ -742,7 +795,7 @@ export function modal(v: View): string {
                 s.bag[i] +
                 (i < 3 ? '　今晚需 ' + R.need(s)[i] : '　不作口粮'),
             ),
-            amount(3, o.price),
+            amount(3, o.price + (L.working(s, v.id, 0) ? 5 : 0)),
             'demand',
           ) +
           (have
@@ -759,10 +812,25 @@ export function modal(v: View): string {
           (have && R.count(s, i) - qty < (R.need(s)[i] ?? 0)
             ? note('卖出后，今晚的' + R.goods[i] + '会不够。', 'danger')
             : '') +
-          row(desc('原价成交', '口碑 +1'), btn('deal:0', '收 ' + o.price + ' 币', 'coin', 'gold', !have)) +
+          row(
+            desc('原价成交', '口碑 +1' + (L.working(s, v.id, 0) ? ' · 已含掌柜奖励 5 币' : '')),
+            btn(
+              'deal:0',
+              '收 ' + (o.price + (L.working(s, v.id, 0) ? 5 : 0)) + ' 币',
+              'coin',
+              'gold',
+              !have,
+            ),
+          ) +
           row(
             desc('试着抬价', o.odds + '% 成交，失败口碑 −1' + (R.perk(s, 28) ? '，成功 +1' : '')),
-            btn('deal:1', '要 ' + (o.price + o.extra) + ' 币', 'coin', '', !have),
+            btn(
+              'deal:1',
+              '要 ' + (o.price + o.extra + (L.working(s, v.id, 0) ? 5 : 0)) + ' 币',
+              'coin',
+              '',
+              !have,
+            ),
           ) +
           actions(btn('deal:2', '赠送 · 口碑 +3', 'heart', '', !have), btn('deal:3', '谢绝', 'right')),
       )
@@ -808,11 +876,14 @@ export function modal(v: View): string {
       return box(
         R.places[id],
         'map',
-        (t.bonusGoods
-          ? storySlip('热销补货', '额外带回 ' + R.goods[t.bonusGoods.item] + ' × ' + t.bonusGoods.qty)
+        (v.peers.some((p) => p.id !== v.id && p.away === id)
+          ? note('队友正在这里搜索。先带回物资的人完成本次探索，其他人的背包将清空。', 'danger')
           : '') +
+          (t.bonusGoods
+            ? storySlip('热销补货', '额外带回 ' + R.goods[t.bonusGoods.item] + ' × ' + t.bonusGoods.qty)
+            : '') +
           C.errands(s, id)
-            .map((p) => storySlip(p.title, p.task + '。两种探索方式都可以办妥。'))
+            .map((p) => storySlip(p.title, p.task + '。探索后即可办妥。'))
             .join('') +
           note(
             [
@@ -822,6 +893,9 @@ export function modal(v: View): string {
               '在废弃的修车棚里搜集拆下来的零件。',
             ][id],
           ) +
+          (s.lanes
+            ? `<div class="expedition-card"><img src="${art(L.routes[id])}" alt="${R.places[id]}"><div><strong>自由走动 · 挑选收获</strong><small>基础收获外，可带回 ${L.packSize(s, v.id)} 件物品</small></div>${btn('explore', '亲自搜索', 'map', 'gold')}</div>`
+            : '') +
           row(
             desc(
               '带上就走',
@@ -844,7 +918,8 @@ export function modal(v: View): string {
       return box(
         '工作台',
         'hammer',
-        tabs(v.tab, ['店内设施', '街区灯塔', '修理']) +
+        (s.lanes ? actions(btn('interior', '自由装修 · 货架与家具', 'furn1')) : '') +
+          tabs(v.tab, ['店内设施', '街区灯塔', '修理']) +
           (v.tab === 2
             ? row(
                 desc(
@@ -873,7 +948,16 @@ export function modal(v: View): string {
       return box(
         '小店伙伴',
         'users',
-        note('招募需要 5 口碑，支付 12 币。伙计当天上岗，晚上发薪。') +
+        (s.lanes
+          ? row(
+              desc(
+                '今日分工 · ' + (L.jobs[s.lanes.jobs[v.id]]?.[0] ?? '待选择'),
+                '四种职业，单人和多人均可用',
+              ),
+              btn('jobs', '选择职业', 'users', 'gold'),
+            )
+          : '') +
+          note('招募需要 5 口碑，支付 12 币。伙计当天上岗，晚上发薪。') +
           R.crew
             .map(([n, job, role], i) =>
               row(
@@ -900,6 +984,12 @@ export function modal(v: View): string {
           [
             `<div class="rankNote">${icon('lamp')}<b>${rankNames[rank(s) - 1]} · ${rank(s)} 级</b>
             <small>${rank(s) < 5 ? '再建造、升级设施或完成街区工程 ' + (thresholds[rank(s)] - points(s)) + ' 次，升级为「' + rankNames[rank(s)] + '」。' : '所有店面装饰已解锁。'}</small></div>` +
+              (s.lanes
+                ? actions(
+                    btn('album:1', '成就 ' + L.size(s.lanes.badges) + '/12', 'star'),
+                    btn('album:0', '街巷收藏', 'book'),
+                  )
+                : '') +
               row(
                 desc('点亮街区灯塔　' + s.levels[4] + '/3', '灯塔能减轻每 7 天一次的暴雨损伤。'),
                 btn('beacon', '查看', 'lamp', 'gold'),
@@ -972,6 +1062,8 @@ export function modal(v: View): string {
             .join('') +
           (R.fees(s) ? row('伙计工资', amount(3, R.fees(s)), s.cash < R.fees(s) ? 'danger' : '') : '') +
           weatherNote(s, 1) +
+          crisisNote(s) +
+          crisisNote(s, true) +
           tasks(s, true) +
           (C.stormGuard(s) ? row(desc('水塔的指路灯', '水塔入口的灯照亮了回家路。'), '冲击 −1') : '') +
           (street.awning(s) ? row(desc('老周加固的雨棚', '已计入今晚的暴雨减免。'), '冲击 −1') : '') +
@@ -1009,6 +1101,7 @@ export function modal(v: View): string {
         weatherIcon(s),
         note(s.report) +
           weatherNote(s, 0) +
+          crisisNote(s) +
           morningNews(s) +
           marketBanner(s) +
           (street.visit(s)
@@ -1031,4 +1124,234 @@ export function modal(v: View): string {
       )
   }
   return ''
+}
+
+function streetNotice(v: View) {
+  const s = v.s!,
+    c = L.crisis(s),
+    j = s.lanes!.jobs[v.id]
+  return `<aside class="duty-tags">${c && !c.done ? btn('crisis', c.name + ' · ' + L.size(c.found) + '/2', 'flag', 'mini gold sos') : ''}${btn('jobs', j < 0 ? '选职业' : L.jobs[j][0] + (L.has(s.lanes!.used, j) ? ' ✓' : ''), j < 0 ? 'users' : L.jobs[j][1], 'mini duty')}</aside>`
+}
+function furnishingIcon(i: number) {
+  return i === 8 ? 'prop5' : 'furn' + i
+}
+function workshop(s: R.State) {
+  const l = s.lanes!
+  return box(
+    '店铺装修',
+    'hammer',
+    `<div class="lane-banner">${icon('coin')}<strong>${s.cash} 币</strong><span>新家具 ${l.layout.slice(0, 8).filter(Boolean).length} / 8</span></div>` +
+      note('点家具试摆，再点地面选位置。确认后才扣款，搬动和收起都免费。') +
+      `<div class="furnish-grid">` +
+      [8, 0, 1, 3, 2, 4, 5, 6, 7]
+        .map((i) => {
+          const f = L.furniture[i],
+            locked = !L.canOwn(s, i),
+            price = L.priceOf(s, i)
+          const owned = L.has(l.owned, i)
+          const label = locked
+            ? R.places[L.unlocks.indexOf(i)] + ' · 纪念品'
+            : l.layout[i]
+              ? '已摆放'
+              : owned
+                ? '已拥有'
+                : price
+                  ? price + ' 币'
+                  : '已解锁'
+          return `<div class="furnish-cell ${locked ? 'locked' : ''}">${btn(locked ? 'album:0' : 'design:' + i, '<strong>' + f.name + '</strong><small>' + label + '</small>', furnishingIcon(i), 'swatch', false, (locked ? '查看收集条件' : '试摆') + f.name)}</div>`
+        })
+        .join('') +
+      '</div>' +
+      actions(btn('album:0', '纪念品', 'star'), btn('close', '回到店里', 'check', 'gold')),
+  )
+}
+export function designHud(v: View) {
+  const s = v.s!,
+    p = v.draft!,
+    i = p.i
+  const cost = L.priceOf(s, i),
+    bad = L.placementIssue(s, i, p)
+  return `<div class="lane-top panel">${icon(furnishingIcon(i))}<strong>${L.furniture[i].name}</strong><span>${cost ? cost + ' 币' : '免费摆放'}</span>${btn('cancelDesign', '取消', 'close')}</div>
+ <div class="lane-dock placement-dock panel"><div class="lane-status ${bad ? 'warn' : ''}">${bad || '点地砖选位置，也可用方向键微调'}</div>
+ <div class="lane-controls">${i !== 8 && s.lanes!.layout[i] ? btn('storePiece:' + i, '收起', 'box') : ''}${btn('flip', '转向', 'back')}${btn('arrange', '确认摆放', 'check', 'gold', !!bad)}</div></div>`
+}
+function jobsPanel(v: View) {
+  const s = v.s!,
+    l = s.lanes!,
+    me = l.jobs[v.id],
+    spent = me !== -1 && L.has(l.used, me)
+  return box(
+    '今日分工',
+    'users',
+    note(
+      (me < 0
+        ? '还没选择职业。'
+        : '我的职业 · ' + L.jobs[me][0] + (spent ? '，今天的能力已用完。' : '。')) +
+        '每人一职，能力每天恢复，使用前可换岗。',
+    ) +
+      L.jobs
+        .map(([job, pic, descText], i) => {
+          const id = l.jobs.indexOf(i),
+            mine = id === v.id,
+            occupied = id !== -1
+          const owner = v.seats.find((p) => p.id === id)?.name ?? '同伴'
+          const used = L.has(l.used, i)
+          let skill = ''
+          if (mine && !used && i === 2)
+            skill = actions(
+              btn('mend:0', s.hp === 6 ? '店况已满' : '免费修理', 'hammer', 'gold', s.hp >= 6),
+            )
+          if (mine && !used && i === 3)
+            skill = actions(
+              [0, 1, 2].map((k) => btn('source:' + k, R.goods[k], R.icons[k], 'gold')).join(''),
+            )
+          return (
+            row(
+              desc(icon(pic) + job, descText),
+              mine
+                ? '<b class="on-duty">' + (used ? '已使用' : '我') + '</b>'
+                : btn(
+                    'job:' + i,
+                    occupied ? owner : used ? '已使用' : '接任',
+                    '',
+                    occupied || used ? '' : 'gold',
+                    !L.canChoose(l, v.id, i),
+                  ),
+            ) + skill
+          )
+        })
+        .join('') +
+      (me >= 0 && !spent && v.code ? actions(btn('leaveJob:' + me, '让出岗位', 'back')) : '') +
+      note('掌柜的收款奖励和探路员的背包在操作时自动生效。修理工和采购员在这里使用能力。') +
+      actions(btn('crew', '查看伙伴', 'users'), btn('close', '完成', 'check', 'gold')),
+  )
+}
+function albumPanel(v: View) {
+  const a = v.s?.lanes ?? v.album
+  return box(
+    '灯火街收藏册',
+    'book',
+    tabs(v.tab, ['街巷纪念品 ' + L.size(a.keepsakes) + '/12', '成就 ' + L.size(a.badges) + '/12']) +
+      (v.tab === 0
+        ? L.collections
+            .map((list, j) => {
+              const n = L.size((a.keepsakes >> (j * 3)) & 7),
+                gift = L.unlocks[j]
+              return `<div class="album-line"><div>${icon(furnishingIcon(gift))}<strong>${R.places[j]}</strong><small>${n ? '已解锁' : '收集任意一件解锁'} · ${L.furniture[gift].name}</small></div><div>${list.map((name, k) => '<span class="' + (L.has(a.keepsakes, j * 3 + k) ? 'found' : 'missing') + '">' + (L.has(a.keepsakes, j * 3 + k) ? icon('star') : '') + name + '</span>').join('')}</div></div>`
+            })
+            .join('') +
+          note('亲自搜索时，把青绿色标记的旧物带回店。收齐后，重复找到的旧物可以分享给邻居换取口碑。')
+        : '<div class="medals">' +
+          L.medals
+            .map(
+              ([name, pic, blurb], i) =>
+                `<div class="medal ${L.has(a.badges, i) ? 'earned' : ''}">${icon(pic)}<div><strong>${name}</strong><small>${blurb}</small></div></div>`,
+            )
+            .join('') +
+          '</div>') +
+      note(v.code ? '同一房间的所有成员共享这本收藏册。' : '单机收藏会保留到下一家新店，房间另有一本。') +
+      (v.s?.mode === 'open'
+        ? actions(btn('interior', '去装修', 'hammer'), btn('map', '去探索', 'map', 'gold', !v.s.energy))
+        : ''),
+  )
+}
+function crisisNote(s: R.State, tomorrow = false) {
+  const c = L.crisis(s, s.day + Number(tomorrow))
+  if (!c || c.done) return ''
+  if (tomorrow && s.day >= c.start) return ''
+  return storySlip(
+    (tomorrow ? '明日预警 · ' : '街区求助 · ') + c.name,
+    c.effect + '，持续到第 ' + (c.start + 1) + ' 天收摊。',
+    tomorrow ? '' : btn('crisis', '查看', 'flag'),
+  )
+}
+function crisisPanel(s: R.State) {
+  const c = L.crisis(s)
+  if (!c || c.done) return box('街区平安', 'check', note('街坊的难题已解决。'))
+  const stock = c.pay === 3 ? s.cash : R.count(s, c.pay)
+  const scarce = c.pay !== 3 && stock - c.amount < R.need(s)[c.pay]
+  return box(
+    c.name,
+    c.icon,
+    note(c.story) +
+      row(desc(c.effect, '第 ' + c.start + ' 至 ' + (c.start + 1) + ' 天。解决后立即恢复正常，口碑 +3。')) +
+      note('办法一 · 两天内去过以下两处，先后顺序不限。') +
+      c.paths
+        .map((p) =>
+          row(
+            desc(R.places[p], L.has(c.found, p) ? '已找到线索' : '快速探索和亲自搜索均可'),
+            btn(
+              'visit:' + p,
+              L.has(c.found, p) ? '办妥' : '前往',
+              'map',
+              'gold',
+              L.has(c.found, p) || !s.energy || s.visited.includes(p),
+            ),
+          ),
+        )
+        .join('') +
+      note('办法二 · 直接送去所需物资。') +
+      row(
+        desc(
+          (c.pay === 3 ? '钱币' : R.goods[c.pay]) + ' × ' + c.amount,
+          '当前有 ' + stock + (scarce ? '，将动用今晚物资' : ''),
+        ),
+        btn('relief:' + c.start, '送去', 'bag', '', stock < c.amount),
+      ) +
+      actions(btn('close', '稍后再说', 'back')),
+  )
+}
+function forageInfo(v: View) {
+  const s = v.s!,
+    run = v.outing!,
+    t = R.trip(s, run.place),
+    other = L.extraItem(s, run.place, t.item),
+    souvenir = L.trinket(s, run.place)
+  const finds = [
+    [R.goods[t.item] + ' +1', R.icons[t.item]],
+    [R.goods[other] + ' +1', R.icons[other]],
+    ['钱币 +4', 'coin'],
+    [souvenir < 0 ? '口碑 +2' : L.collections[run.place][souvenir % 3], 'star'],
+    [(run.place ? R.goods[t.item] : '钱币') + ' +' + t.bonus, 'bolt'],
+  ]
+  return { s, run, t, finds }
+}
+export function fieldMarks(v: View) {
+  const { s, run, t, finds } = forageInfo(v)
+  return L.spots(s, run.place)
+    .map(({ x, y }, i) => {
+      if (L.has(run.mask, i)) return ''
+      const kind = i === 3 ? 'memory' : i === 4 ? 'risk' : ''
+      const sub = i === 4 ? '风险 ' + t.risk + '%' : i === 3 ? '纪念品' : ''
+      return `<div class="find-mark ${kind}" style="left:${x / 16}%;top:${(y - [102, 86, 84, 97, 110][i]) / 9}%">${btn('reach:' + i, '<span>' + finds[i][0] + (sub ? '<small>' + sub + '</small>' : '') + '</span>', finds[i][1], '', false, '拾取' + finds[i][0])}</div>`
+    })
+    .join('')
+}
+export function fieldHud(v: View) {
+  const { s, run, t, finds } = forageInfo(v)
+  const cap = L.packSize(s, v.id),
+    selected = finds.map((_, i) => i).filter((i) => L.has(run.mask, i))
+  const full = selected.length >= cap
+  const sharing = v.peers.some((p) => p.id !== v.id && p.away === run.place)
+  const q = C.errands(s, run.place)[0]
+  const bonus = t.bonusGoods
+  const prize = [
+    R.goods[t.item] + ' ×' + t.amount,
+    t.cash ? t.cash + ' 币' : '',
+    bonus ? R.goods[bonus.item] + ' ×' + bonus.qty : '',
+  ]
+    .filter(Boolean)
+    .join('、')
+  return `<div class="lane-top panel trail">${btn('abandon', '返回', 'back')}<strong>${R.places[run.place]}</strong><span>${icon('bolt')}剩 ${s.energy} 次</span></div>
+ <div class="field-base panel"><b>${icon(R.icons[t.item])}基础收获</b> ${prize}${sharing ? '<small>队友在场，只能结算一次</small>' : ''}${q ? '<small>带回时办妥「' + q.title + '」</small>' : ''}</div>
+ <div class="lane-dock panel"><div class="lane-status ${L.has(run.mask, 4) ? 'warn' : ''}">${L.has(run.mask, 4) ? '冒险箱有 ' + t.risk + '% 概率落空，店况 −1' + (s.hp === 1 ? '，可能结束本局' : '，其余收获保留') : full ? '背包已满，点背包里的物品可放回' : '<span class="desktop-hint">点物品走近拾取，或用方向键移动、E 拾取</span><span class="touch-hint">轻点物品拾取，再点背包可放回</span>'}</div>
+ <div class="lane-controls"><b>${icon('bag')}背包 ${selected.length}/${cap}</b><div class="pack">${Array.from(
+   { length: cap },
+   (_, k) => {
+     const i = selected[k]
+     return i === undefined
+       ? '<span class="pack-empty">＋</span>'
+       : btn('drop:' + i, finds[i][0], finds[i][1], '', false, '放回' + finds[i][0])
+   },
+ ).join('')}</div>${btn('bring', '带回店里', 'check', 'gold', !selected.length)}</div></div>`
 }

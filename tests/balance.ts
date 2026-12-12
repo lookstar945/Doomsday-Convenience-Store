@@ -2,17 +2,24 @@ import { apply, fresh, count, trip, need, buildCost, offer, options, repairCost 
 import { startStreet, hasLetter } from '../src/street.ts'
 import { invitation, errands, record, episodes } from '../src/episodes.ts'
 import assert from 'node:assert/strict'
+import { begin, crisis, has, packSize } from '../src/lanes.ts'
+const active = process.argv.includes('--active')
+const lanes = active || process.argv.includes('--lanes')
 const policies = {
   trade: [12, 14, 13, 0, 16, 8, 7, 17, 15],
   neighbors: [1, 9, 6, 2, 18, 26, 23, 21, 4],
   explorer: [9, 24, 1, 29, 25, 6, 23, 21, 18],
 }
 function play(seed: number, policy: keyof typeof policies) {
-  let s = startStreet(fresh(seed))
+  let s = lanes ? begin(fresh(seed)) : startStreet(fresh(seed))
   let survived7 = false,
     visits = 0
   function act(type: string, i?: number, j?: number) {
-    const n = apply(s, { type, i, j })
+    if (active && type === 'trip' && policy === 'explorer') {
+      type = 'forage'
+      j = 1 | 2 | (packSize(s, 0) === 3 ? 8 : 0)
+    }
+    const n = apply(s, { type, i, j, at: s.day })
     if (!n) return false
     s = n
     return true
@@ -24,6 +31,10 @@ function play(seed: number, policy: keyof typeof policies) {
       act('perk', policies[policy].find((i) => choices.includes(i)) ?? choices[0])
     }
     assert.equal(s.day, day)
+    if (active) {
+      if (day === 1) act('job', policy === 'trade' ? 0 : policy === 'neighbors' ? 3 : 1)
+      if (policy === 'neighbors') act('source', 2)
+    }
     if (hasLetter(s)) act('reply', policy === 'neighbors' ? 2 : 0, day)
     const letter = invitation(s)
     if (letter) {
@@ -31,6 +42,11 @@ function play(seed: number, policy: keyof typeof policies) {
       if (!act('chapter', answer, day)) act('chapter', 2, day)
     }
     if (policy !== 'trade') for (const p of errands(s)) act('trip', p.place, 0)
+    const c = crisis(s)
+    if (active && c && !c.done) {
+      if (policy === 'trade') act('relief', c.start)
+      else for (const i of c.paths) if (!has(c.found, i)) act('trip', i, 0)
+    }
     const priority = need(s).map((n, i) => ({ i: i + 1, value: n - count(s, i) }))
     if (policy === 'explorer') for (const p of priority) if (trip(s, p.i).bonusGoods) p.value += 2
     priority.sort((a, b) => b.value - a.value)
@@ -70,7 +86,14 @@ function play(seed: number, policy: keyof typeof policies) {
     const r = record(s, p.id)
     return r && s.day >= r.day + 2
   }).length
-  return { days: s.record, survived7, sales: s.sales, visits, district: s.district }
+  return {
+    days: s.record,
+    survived7,
+    sales: s.sales,
+    visits,
+    district: s.district,
+    solved: s.lanes?.solved ?? 0,
+  }
 }
 for (const strategy of Object.keys(policies) as (keyof typeof policies)[]) {
   const runs = Array.from({ length: 24 }, (_, seed) => play(seed, strategy))
@@ -78,6 +101,7 @@ for (const strategy of Object.keys(policies) as (keyof typeof policies)[]) {
   console.log(
     strategy,
     JSON.stringify({
+      solved: lanes ? avg(runs.map((r) => r.solved)) : undefined,
       firstWeek: runs.filter((r) => r.survived7).length,
       win: runs.filter((r) => r.days === 100).length,
       days: avg(runs.map((r) => r.days)),

@@ -13,6 +13,8 @@ export const starts = [
 ]
 export class Table {
   online = new Map<Wire, Seat>()
+  // Presence is transient and must not consume a revision or survive a disconnect.
+  private away = new Map<Wire, number>()
   constructor(
     public room: Room = {
       state: fresh(crypto.getRandomValues(new Uint32Array(1))[0]),
@@ -28,7 +30,13 @@ export class Table {
     for (const ws of this.online.keys()) ws.send(msg)
   }
   roster() {
-    return [...this.online.values()].map(({ id, name, x, y }) => ({ id, name, x, y }))
+    return [...this.online].map(([ws, { id, name, x, y }]) => ({
+      id,
+      name,
+      x,
+      y,
+      ...(this.away.has(ws) ? { away: this.away.get(ws) } : {}),
+    }))
   }
   enter(ws: Wire, name: string, token: string) {
     let seat = this.room.seats.find((p) => p.token === token)
@@ -51,6 +59,7 @@ export class Table {
     for (const [old, p] of this.online)
       if (seat === p) {
         this.send(old, { err: '此席位已在其他页面登录', stop: true })
+        this.away.delete(old)
         this.online.delete(old)
         old.close()
       }
@@ -63,11 +72,28 @@ export class Table {
     this.broadcast({ peers: this.roster(), seats: this.room.seats.map(({ id, name }) => ({ id, name })) })
   }
   leave(ws: Wire) {
+    this.away.delete(ws)
     if (this.online.delete(ws)) this.people()
   }
   handle(ws: Wire, m: any): boolean {
     const p = this.online.get(ws)
     if (!p) return false
+    if (this.room.state.lanes && Number.isInteger(m?.away)) {
+      const s = this.room.state
+      if (m.away === -1) this.away.delete(ws)
+      else if (
+        m.away >= 0 &&
+        m.away < 4 &&
+        s.energy &&
+        s.mode === 'open' &&
+        !s.visited.includes(m.away) &&
+        m.day === s.day
+      )
+        this.away.set(ws, m.away)
+      else return false
+      this.people()
+      return false
+    }
     if (m?.move) {
       const { x, y } = m.move
       if (Number.isFinite(x) && Number.isFinite(y) && x >= 330 && x <= 1250 && y >= 320 && y <= 740) {
@@ -79,9 +105,16 @@ export class Table {
       for (const [conn, seat] of this.online)
         if (seat.id === m.remove) {
           this.send(conn, { err: '房主已移除你的席位', stop: true })
+          this.away.delete(conn)
           this.online.delete(conn)
           conn.close()
         }
+      const s = this.room.state
+      if (s.lanes && s.lanes.jobs[m.remove] !== -1) {
+        s.lanes.jobs[m.remove] = -1
+        s.rev++
+        this.broadcast({ state: s, by: -1, action: 'vacate' })
+      }
       this.room.seats = this.room.seats.filter((a) => a.id !== m.remove)
       this.people()
       return true
@@ -94,14 +127,24 @@ export class Table {
         this.send(ws, { state: this.room.state, err: '店里刚有变化，请确认后再操作。' })
         return false
       }
-      const next = apply(this.room.state, m.action)
+      const next = apply(this.room.state, m.action, p.id)
       if (!next) {
         this.send(ws, { err: '当前无法操作' })
         return false
       }
+      const previous = this.away.size
+      for (const [conn, place] of this.away)
+        if (
+          !next.energy ||
+          next.mode !== 'open' ||
+          next.day !== this.room.state.day ||
+          next.visited.includes(place)
+        )
+          this.away.delete(conn)
       this.room.state = next
       this.room.updated = Date.now()
       this.broadcast({ state: next, by: p.id, action: m.action.type })
+      if (previous !== this.away.size) this.people()
       return true
     }
     return false

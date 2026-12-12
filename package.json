@@ -8,6 +8,10 @@
     "dev": "vite",
     "build:stories": "tsc --noEmit && vite build --mode stories --outDir dist-stories && node build-offline.mjs --stories",
     "start:stories": "tsx server/index.ts --stories",
+    "build:lanes": "tsc --noEmit && vite build --mode lanes --outDir dist-lanes && node build-offline.mjs --lanes",
+    "start:lanes": "tsx server/index.ts --lanes",
+    "lan:lanes": "tsx server/index.ts --lanes --lan",
+    "test:lanes": "node tests/lanes.mjs",
     "test": "tsx --test tests/*.test.ts",
     "start": "tsx server/index.ts"
   },

@@ -12,6 +12,7 @@ import {
   type Street,
 } from './street.ts'
 import * as chapter from './episodes.ts'
+import * as L from './lanes.ts'
 import { drawIndex, extraLetters } from './letters.ts'
 export const goods = [
   '罐头',
@@ -170,6 +171,7 @@ export const projects = [
   },
 ]
 export type State = {
+  lanes?: L.Lanes
   version: 1
   street?: Street
   rev: number
@@ -201,7 +203,7 @@ export type State = {
   report: string
   record: number
 }
-export type Action = { type: string; i?: number; j?: number }
+export type Action = { type: string; i?: number; j?: number; at?: number; x?: number; y?: number }
 export function rand(s: State, salt: number, limit: number) {
   let v = (s.seed ^ Math.imul(s.day, 0x9e3779b9) ^ Math.imul(salt, 0x45d9f3b)) >>> 0
   v = Math.imul(v ^ (v >>> 16), 0x7feb352d)
@@ -251,7 +253,7 @@ export const need = (s: State) => {
     tier = Math.min(3, Math.floor(s.day / 14))
   return [
     1 + Number(w === 4 || w === 7) * (1 - perk(s, 19)) + tier,
-    Math.max(0, 1 + Number(w === 2 || w === 6) + tier - perk(s, 6)),
+    Math.max(0, 1 + Number(w === 2 || w === 6) + tier - perk(s, 6) + 2 * Number(L.affected(s, 2))),
     Math.max(0, (w === 5 ? 3 : w === 4 || w === 1 ? 1 : 0) + tier - perk(s, 2)),
   ]
 }
@@ -271,7 +273,10 @@ const basePrices = [6, 5, 7, 6, 8, 5, 9, 7, 5, 11, 12, 17, 14, 15, 23]
 const wholesale = (s: State, i: number) =>
   basePrices[i] + rand(s, i + 91, 3) + Number(i < 3 && need(s)[i] > 1)
 export const buyPrice = (s: State, i: number) =>
-  wholesale(s, i) - perk(s, 7) - 2 * perk(s, 14) * Number(s.stock[i] === quota(i))
+  wholesale(s, i) +
+  4 * Number(i < 3 && L.affected(s, 1)) -
+  perk(s, 7) -
+  2 * perk(s, 14) * Number(s.stock[i] === quota(i))
 export const buildCost = (s: State, i: number) => {
   const level = s.levels[i],
     beacon = i === 4
@@ -434,6 +439,7 @@ function fill(s: State) {
 }
 function morning(s: State) {
   const perkDay = nextPerkDay(s)
+  if (s.lanes) s.lanes.used = 0
   const book = s.street?.book
   if (
     book &&
@@ -475,6 +481,7 @@ function night(s: State) {
     s.levels[0] + Number(w === 1 || w === 5) * (Number(s.levels[0] > 0) + 2 * perk(s, 21)),
     s.levels[2] + Number(w === 0 || w === 2) * perk(s, 22),
   ]
+  if (L.affected(s, 0)) products.fill(0)
   need(s).forEach((n, i) => {
     use(s, i, Math.min(n, count(s, i)))
     s.bag[i] += products[i]
@@ -495,7 +502,8 @@ function night(s: State) {
   morning(s)
 }
 // A failed command leaves the entire input untouched, including the action revision.
-export function apply(prev: State, a: Action): State | null {
+export function apply(prev: State, a: Action, actor = 0): State | null {
+  if (!Number.isInteger(actor) || actor < 0 || actor > 3) return null
   const s = structuredClone(prev),
     i = a.i ?? -1,
     j = a.j ?? -1
@@ -554,7 +562,8 @@ export function apply(prev: State, a: Action): State | null {
             s.bag[2] += 2 * perk(s, 11)
             msg = '赠给街坊，口碑 +3' + (perk(s, 11) ? '，零件 +2' : '')
           } else {
-            const pay = o.price + (i === 1 ? o.extra : 0)
+            const tip = L.activate(s, actor, 0) ? 5 : 0
+            const pay = o.price + (i === 1 ? o.extra : 0) + tip
             s.cash += pay
             s.income += pay
             s.sales++
@@ -571,13 +580,76 @@ export function apply(prev: State, a: Action): State | null {
         if (s.hired[0]) fill(s)
         break
       }
+      case 'furnish': {
+        const l = s.lanes
+        if (!l || !L.furniture[i] || ![0, 1].includes(j) || a.x === undefined || a.y === undefined)
+          return null
+        const p = { x: a.x, y: a.y, flip: !!j }
+        if (L.placementIssue(s, i, p)) return null
+        const price = L.priceOf(s, i)
+        s.cash -= price
+        l.owned |= 1 << i
+        l.layout[i] = p
+        msg = '已摆好' + L.furniture[i].name + (price ? '，钱币 −' + price : '')
+        break
+      }
+      case 'storePiece': {
+        if (!s.lanes || i === 8 || !s.lanes.layout[i]) return null
+        s.lanes.layout[i] = null
+        msg = '已收起' + L.furniture[i].name + '，可免费再摆放'
+        break
+      }
+      case 'job': {
+        if (!s.lanes || !L.canChoose(s.lanes, actor, i)) return null
+        s.lanes.jobs[actor] = i
+        msg = '已接任' + L.jobs[i][0] + ' · ' + L.jobs[i][2]
+        break
+      }
+      case 'leaveJob': {
+        if (!s.lanes || i < 0 || !L.working(s, actor, i)) return null
+        s.lanes.jobs[actor] = -1
+        msg = '已让出' + L.jobs[i][0] + '的岗位'
+        break
+      }
+      case 'mend': {
+        if (s.hp >= 6 || !L.activate(s, actor, 2)) return null
+        const gain = Math.min(2, 6 - s.hp)
+        s.hp += gain
+        msg = '修理工出手，店况 +' + gain
+        break
+      }
+      case 'source': {
+        if (i < 0 || i > 2 || !L.activate(s, actor, 3)) return null
+        s.bag[i]++
+        s.stock[i] += 2
+        msg = '采购员带回' + goods[i] + ' ×1，今日可多进 2 件'
+        break
+      }
+      case 'relief': {
+        const c = L.crisis(s)
+        if (!c || c.done || i !== c.start) return null
+        if (c.pay === 3) {
+          if (s.cash < c.amount) return null
+          s.cash -= c.amount
+        } else {
+          if (count(s, c.pay) < c.amount) return null
+          use(s, c.pay, c.amount)
+        }
+        msg = L.respond(s)
+        break
+      }
+      case 'forage':
       case 'trip': {
-        if (i < 0 || i > 3 || s.visited.includes(i) || !s.energy || ![0, 1].includes(j)) return null
+        if (i < 0 || i > 3 || s.visited.includes(i) || !s.energy) return null
+        const exploring = a.type === 'forage'
+        if (exploring ? !s.lanes || a.at !== s.day || !L.validPack(s, actor, j) : ![0, 1].includes(j))
+          return null
+        const risky = exploring ? L.has(j, 4) : !!j
         const t = trip(s, i)
         s.energy--
         s.visited.push(i)
-        const extra = j && !t.bad ? t.bonus : 0,
-          loss = j && t.bad
+        const extra = risky && !t.bad ? t.bonus : 0,
+          loss = risky && t.bad
         const n = t.amount + (i ? extra : 0)
         s.bag[t.item] += n
         if (!i) s.cash += t.cash + extra
@@ -594,6 +666,32 @@ export function apply(prev: State, a: Action): State | null {
           s.bag[t.bonusGoods.item] += t.bonusGoods.qty
           msg += '，' + goods[t.bonusGoods.item] + ' +' + t.bonusGoods.qty
         }
+        if (exploring && s.lanes) {
+          if (L.size(j) > 2) L.activate(s, actor, 1)
+          s.lanes.trips++
+          const other = L.extraItem(s, i, t.item)
+          for (const [k, item] of [t.item, other].entries())
+            if (L.has(j, k)) {
+              s.bag[item]++
+              msg += ' · ' + goods[item] + ' +1'
+            }
+          if (L.has(j, 2)) {
+            s.cash += 4
+            msg += ' · 钱币 +4'
+          }
+          if (L.has(j, 3)) {
+            const souvenir = L.trinket(s, i)
+            if (souvenir === -1) {
+              s.rep += 2
+              msg += ' · 分享旧物，口碑 +2'
+            } else {
+              s.lanes.keepsakes |= 1 << souvenir
+              msg += ' · 找到' + L.collections[i][souvenir % 3]
+            }
+          }
+        }
+        const progress = L.respond(s, i)
+        if (progress) msg += ' · ' + progress
         msg += chapter.taskVisit(s, i)
         if (!s.hp) s.mode = 'lost'
         break
@@ -675,6 +773,15 @@ export function apply(prev: State, a: Action): State | null {
       case 'build': {
         if (!building) return null
         const b = buildCost(s, i)
+        if (!s.levels[i] && L.blocks(s, s.slots[i])) {
+          const next = L.fittings.findIndex(
+            (_, slot) => !L.blocks(s, slot) && !s.slots.some((v, k) => s.levels[k] && v === slot),
+          )
+          if (next < 0) return null
+          const other = s.slots.indexOf(next)
+          if (other >= 0) s.slots[other] = s.slots[i]
+          s.slots[i] = next
+        }
         if (s.levels[i] >= b.max || s.cash < b.cash || count(s, 2) < b.parts || s.rep < b.rep) return null
         s.cash -= b.cash
         use(s, 2, b.parts)
@@ -684,6 +791,7 @@ export function apply(prev: State, a: Action): State | null {
       }
       case 'place': {
         if (!building || !s.levels[i] || j < 0 || j >= 8) return null
+        if (L.blocks(s, j)) return null
         const old = s.slots.indexOf(j)
         if (old !== -1) s.slots[old] = s.slots[i]
         s.slots[i] = j
@@ -711,6 +819,7 @@ export function apply(prev: State, a: Action): State | null {
       default:
         return null
     }
+  L.award(s)
   s.log.unshift(msg)
   s.log.length = Math.min(30, s.log.length)
   s.rev++

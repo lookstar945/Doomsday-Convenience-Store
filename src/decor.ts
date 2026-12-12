@@ -2,17 +2,10 @@ import Phaser from 'phaser'
 import { rank } from './art'
 import { sky, type State } from './rules'
 
-// Furniture stays at the edge of the aisles. Slot IDs are shared with 0.1 saves.
-export const slots = [
-  [482, 428],
-  [638, 372],
-  [794, 328],
-  [963, 376],
-  [1121, 416],
-  [1226, 464],
-  [666, 670],
-  [931, 662],
-]
+import { affected, fittings, furniture } from './lanes'
+
+// Fixed utility locations retain their original IDs. Furniture uses floor coordinates.
+export const slots = fittings
 type Piece = Phaser.GameObjects.Image
 export class Decor {
   private detail: Phaser.GameObjects.Graphics
@@ -72,7 +65,12 @@ export class Decor {
   }
   private prop(index: number, x: number, y: number, h: number, key: string, depth = y) {
     const obj = this.scene.add
-      .image(x, y, index >= 12 ? 'stock' : 'objects', 'f' + (index >= 12 ? index - 12 : index))
+      .image(
+        x,
+        y,
+        index >= 24 ? 'furnish' : index >= 12 ? 'stock' : 'objects',
+        'f' + (index >= 24 ? index - 24 : index >= 12 ? index - 12 : index),
+      )
       .setOrigin(0.5, 1)
     obj
       .setScale(h / obj.frame.height)
@@ -108,7 +106,19 @@ export class Decor {
     this.light(796, 446, 645, 338, 'light', 0.12)
     this.light(605, 624, 275, 102, 'amber', 0.12)
     // The front display holds the exact shelf inventory, back wall the bulk reserves.
-    this.prop(5, 519, 588, 164, 'stock', 550)
+    const stand = s.lanes?.layout[8] ?? { x: 519, y: 588, flip: false }
+    const tx = (x: number) => stand.x + (x - 519) * (stand.flip ? -1 : 1)
+    const ty = (y: number) => stand.y + y - 588
+    this.prop(5, stand.x, stand.y, 164, 'stock', ty(550)).setFlipX(stand.flip)
+    s.lanes?.layout.forEach((p, i) => {
+      if (!p || i === 8) return
+      const { x, y, flip } = p
+      const { h, w } = furniture[i]
+      const piece = this.prop(24 + i, x, y, h, 'interior', i === 3 ? 81 : y - 15).setFlipX(flip)
+      if (piece.displayWidth > w) piece.setScale(w / piece.frame.width)
+      if (i === 1) this.light(x, y - 124, 240, 230, 'amber', 0.61)
+      if (i === 6) this.light(x, y - 55, 142, 105, 'aqua', 0.39)
+    })
     const heights = [37, 52, 33]
     s.shelf.slice(0, 3).forEach((n, i) => {
       for (let k = n - 1; k >= 0; k--) {
@@ -116,7 +126,7 @@ export class Decor {
           v = Math.floor(k / 3)
         const x = 459 + i * 54 + u * 13 - v * 20,
           y = 459 + i * 21 - u * 7 + v * 10
-        this.prop(i + 8, x, y, heights[i], 'stock', 551 + y / 100)
+        this.prop(i + 8, tx(x), ty(y), heights[i], 'stock', ty(551) + y / 100)
       }
     })
     // Rotate the extra display stock without overlapping the staple inventory.
@@ -124,7 +134,9 @@ export class Decor {
       .map((n, i) => ({ n, i }))
       .filter((a) => a.i >= 3 && a.n > 0)
       .slice(0, 3)
-      .forEach(({ i }, slot) => this.prop(12 + i - 3, 506 + slot * 49, 441 + slot * 19, 36, 'stock', 550.2))
+      .forEach(({ i }, slot) =>
+        this.prop(12 + i - 3, tx(506 + slot * 49), ty(441 + slot * 19), 36, 'stock', ty(550.2)),
+      )
     if (level < 3) {
       for (let i = 0; i < 3; i++)
         for (let k = 0; k < Math.min(4, s.bag[i]); k++) {
@@ -171,7 +183,9 @@ export class Decor {
     }
   }
   display(s: State | undefined, active: boolean) {
-    const k = s && [rank(s), ...s.levels, ...s.slots, ...s.bag, ...s.shelf].join(',')
+    const k =
+      s &&
+      [rank(s), ...s.levels, ...s.slots, ...s.bag, ...s.shelf, JSON.stringify(s.lanes?.layout)].join(',')
     if (s && k && this.key !== k) {
       this.key = k
       this.populate(s)
@@ -181,11 +195,16 @@ export class Decor {
     this.detail.setVisible(active)
     this.shade.setVisible(active)
     if (s && active)
-      this.shade.setAlpha(0.08 + 0.6 * (s.step / s.total) ** 1.6 + ([1, 3, 5].includes(sky(s)) ? 0.15 : 0))
+      this.shade.setAlpha(
+        affected(s, 0)
+          ? 0.84
+          : 0.08 + 0.6 * (s.step / s.total) ** 1.6 + ([1, 3, 5].includes(sky(s)) ? 0.15 : 0),
+      )
   }
   tick(t: number, s: State, fx: Phaser.GameObjects.Graphics) {
     const g = this.detail.clear()
     const dusk = s.step / s.total
+    const outage = affected(s, 0)
     // A small electric fan on the worktop. Rotor turns within a stationary guard.
     const cx = 1209,
       cy = 282
@@ -195,7 +214,7 @@ export class Decor {
       .fillRect(cx - 3, cy + 8, 6, 21)
     g.fillStyle(0x2e3d35, 0.92).fillCircle(cx, cy, 23)
     for (let i = 0; i < 3; i++) {
-      const angle = t * 0.006 + (i * Math.PI * 2) / 3
+      const angle = (outage ? 0 : t * 0.006) + (i * Math.PI * 2) / 3
       const point = (r: number, offset: number) => ({
         x: cx + r * Math.cos(angle + offset),
         y: cy + r * Math.sin(angle + offset),
@@ -236,11 +255,11 @@ export class Decor {
       }
     }
     this.lamps.forEach((a, i) => {
-      const intensity = a.getData('strength') * (0.5 + 0.7 * dusk)
+      const intensity = a.getData('strength') * (outage ? 0.09 : 0.5 + 0.7 * dusk)
       a.alpha = intensity * (1 + 0.11 * Math.sin(0.0034 * t + i * 2) + 0.07 * Math.cos(0.007 * t + i))
     })
     // Register lamps and clock hands are tied to game time.
-    fx.fillStyle(0x87ff9b, 0.85)
+    fx.fillStyle(outage ? 0x291d18 : 0x87ff9b, 0.85)
     fx.fillRect(1204, 497, 17, 5)
     const time = ((8 + 12 * dusk) * Math.PI) / 6
     const min = 12 * dusk * 2 * Math.PI

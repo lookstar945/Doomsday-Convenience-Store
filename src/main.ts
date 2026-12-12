@@ -1,10 +1,12 @@
 import './style.css'
 import './storefront.css'
+import './lanes.css'
+import * as L from './lanes'
 import { atCounter, startStreet } from './street'
 import { art, installArt, rank, rankNames } from './art'
 import { Shop, startEngine, spawn } from './world'
 import { fresh, apply, offer, need, count, shelfTab, type State, type Action } from './rules'
-import { type View, modal, marks, hud, title, mapView, btn } from './ui'
+import { type View, modal, marks, hud, title, mapView, btn, fieldHud, fieldMarks, designHud } from './ui'
 import { enable, play, mute } from './sound'
 
 installArt()
@@ -14,7 +16,8 @@ el('game').style.setProperty('--street', 'url("' + art('title') + '")')
 // Chromium may let unrelated file URLs share one storage area. The original
 // offline build must never receive a save with the longer story inventory.
 const storyFile = import.meta.env.MODE === 'stories' && location.protocol === 'file:'
-const prefix = storyFile ? 'dhs3:' : 'dhs1:'
+const lanesMode = import.meta.env.MODE === 'lanes'
+const prefix = lanesMode ? 'dhs4:' : storyFile ? 'dhs3:' : 'dhs1:'
 const store = (key: string) => {
   try {
     const own = localStorage.getItem(prefix + key)
@@ -34,9 +37,36 @@ const read = (key: string): State | undefined => {
     if (s?.version === 1 && Array.isArray(s.bag) && Array.isArray(s.levels)) return { district: 0, ...s }
   } catch {}
 }
+function previousEdition(): State | undefined {
+  if (lanesMode && location.protocol === 'file:') {
+    try {
+      for (const key of ['dhs3:auto', 'dhs1:auto']) {
+        const prev = JSON.parse(localStorage.getItem(key) || 'null')
+        if (
+          prev?.version === 1 &&
+          prev.street &&
+          !prev.lanes &&
+          Array.isArray(prev.bag) &&
+          Array.isArray(prev.levels)
+        )
+          return prev
+      }
+    } catch {}
+  }
+}
+function collection() {
+  try {
+    const a = JSON.parse(store('album') || '{}')
+    return { badges: a.badges & 4095, keepsakes: a.keepsakes & 4095 }
+  } catch {
+    return { badges: 0, keepsakes: 0 }
+  }
+}
 const saved = read('auto'),
   manual = read('manual')
 const v: View = {
+  legacy: previousEdition(),
+  album: lanesMode ? collection() : { badges: 0, keepsakes: 0 },
   modal: '',
   tab: 0,
   where: 0,
@@ -74,6 +104,11 @@ function notify(msg: string) {
 }
 function auto() {
   if (v.code || !v.s) return
+  if (v.s.lanes) {
+    const a = v.s.lanes
+    v.album = { badges: v.album.badges | a.badges, keepsakes: v.album.keepsakes | a.keepsakes }
+    write('album', JSON.stringify(v.album))
+  }
   v.saved = v.s
   write('auto', JSON.stringify(v.s))
 }
@@ -83,25 +118,42 @@ function sync() {
     v.s,
     v.peers,
     v.id,
-    !v.s ? 'title' : map ? 'town' : 'shop',
-    !!v.modal || v.placing >= 0 || v.s?.mode !== 'open',
+    !v.s ? 'title' : v.outing ? 'field' : map ? 'town' : 'shop',
+    (!!v.modal && !v.outing) || v.placing >= 0 || v.s?.mode !== 'open',
+    v.outing,
+    v.draft,
   )
 }
+let away = -1
 function render() {
+  const dest = v.outing?.place ?? -1
+  if (v.s?.lanes && v.code && v.connected && dest !== away) send({ away: dest, day: v.s.day })
+  away = dest
   const s = v.s,
     map = ['map', 'visit'].includes(v.modal)
   const prev = el('panels').querySelector('.content')
   const scroll = prev && prev.getAttribute('data-p') === v.modal ? prev.scrollTop : 0
   el('game').className =
     (s ? 'inside' : 'outside') + (map ? ' map' : '') + (v.placing >= 0 ? ' placing' : '')
-  el('hud').innerHTML = !s
-    ? title(v)
-    : map
-      ? mapView(v)
-      : v.placing >= 0
-        ? `<div class="maphead panel">选择位置 · 点击已有设施可交换${btn('close', '取消', 'close')}</div>`
-        : hud(v)
-  el('marks').innerHTML = s && !map && s.mode === 'open' ? marks(v) : ''
+  if (lanesMode) el('game').classList.add('lanes')
+  if (v.outing) el('game').classList.add('outing')
+  if (v.draft) el('game').classList.add('designing')
+  el('hud').innerHTML = v.outing
+    ? fieldHud(v)
+    : v.draft
+      ? designHud(v)
+      : !s
+        ? title(v)
+        : map
+          ? mapView(v)
+          : v.placing >= 0
+            ? `<div class="maphead panel">选择位置 · 点击已有设施可交换${btn('close', '取消', 'close')}</div>`
+            : hud(v)
+  el('marks').innerHTML = v.outing
+    ? fieldMarks(v)
+    : s && !v.draft && !map && s.mode === 'open'
+      ? marks(v)
+      : ''
   el('panels').dataset.screen = v.modal
   el('panels').innerHTML = modal(v)
   const content = el('panels').querySelector('.content')
@@ -113,14 +165,17 @@ function render() {
 }
 function open(p: string, tab = 0) {
   el('toast').classList.remove('show')
+  v.outing = undefined
+  v.draft = undefined
+  scene.keys.clear()
   v.modal = p
   v.tab = tab
   v.placing = -1
   render()
 }
-const operate = (type: string, i?: number, j?: number) => {
+const operate = (type: string, i?: number, j?: number, extra: Pick<Action, 'at' | 'x' | 'y'> = {}) => {
   if (!v.s) return
-  const action: Action = { type, i, j }
+  const action: Action = { type, i, j, ...extra }
   if (v.code) {
     if (!v.connected || pending) {
       notify('正在同步，请稍等')
@@ -139,12 +194,25 @@ function changed(next: State, type: string, mine: boolean, by = v.id) {
   const before = v.s
   v.s = next
   auto()
+  const expired =
+    v.outing && (!next.energy || next.visited.includes(v.outing.place) || before?.day !== next.day)
+  if (expired || next.mode !== 'open' || before?.day !== next.day) {
+    v.outing = undefined
+    v.draft = undefined
+    if (['roam', 'design'].includes(v.modal)) v.modal = ''
+    scene.keys.clear()
+  }
+  if (mine && ['furnish', 'storePiece'].includes(type)) {
+    v.draft = undefined
+    v.modal = ''
+  }
+  if (v.modal === 'crisis' && L.crisis(next)?.done) v.modal = ''
   if (type === 'night' || type === 'perk' || type === 'endless' || before?.day !== next.day) {
     v.placing = -1
     v.modal = next.mode === 'open' ? 'report' : ''
   } else if (
     (type === 'deal' && (mine || v.modal === 'deal')) ||
-    (mine && ['cat', 'trip', 'event', 'reply', 'chapter', 'place'].includes(type)) ||
+    (mine && ['cat', 'trip', 'forage', 'event', 'reply', 'chapter', 'place'].includes(type)) ||
     (!mine &&
       ((v.modal === 'event' && next.eventDone) || (v.modal === 'visit' && next.visited.includes(v.where))))
   ) {
@@ -160,11 +228,29 @@ function changed(next: State, type: string, mine: boolean, by = v.id) {
     )
   if (before && type === 'deal' && next.cash > before.cash) scene.payment(next.cash - before.cash)
   render()
-  if (before && rank(next) > rank(before)) notify('店铺焕新 · ' + rankNames[rank(next) - 1])
+  const achievement =
+    next.lanes &&
+    L.medals.find((_, k) => L.has(next.lanes!.badges, k) && !L.has(before?.lanes?.badges ?? 0, k))
+  if (expired && !mine && next.mode === 'open' && before?.day === next.day)
+    notify('队友已完成探索，店内物资已同步。')
+  else if (type === 'forage' && next.mode === 'open')
+    notify(next.log[0] + (achievement ? ' · 成就「' + achievement[0] + '」' : ''))
+  else if (achievement && next.mode === 'open') notify('解锁成就 · ' + achievement[0] + '　' + next.log[0])
+  else if (before && rank(next) > rank(before)) notify('店铺焕新 · ' + rankNames[rank(next) - 1])
   else if (next.mode === 'open' && v.modal !== 'report') notify(next.log[0])
 }
 function single(s: State) {
-  v.s = import.meta.env.MODE === 'stories' ? startStreet(s) : s
+  v.s = lanesMode ? L.begin(s, v.album) : import.meta.env.MODE === 'stories' ? startStreet(s) : s
+  if (v.s.lanes) {
+    v.s = {
+      ...v.s,
+      lanes: {
+        ...v.s.lanes,
+        badges: v.s.lanes.badges | v.album.badges,
+        keepsakes: v.s.lanes.keepsakes | v.album.keepsakes,
+      },
+    }
+  }
   v.id = 0
   v.code = ''
   v.peers = [{ id: 0, name: '店主', ...spawn(0) }]
@@ -252,8 +338,17 @@ function connect(code: string, again = false) {
     if (m.err) {
       pending = false
       if (m.state) {
+        const sameDay = v.s?.day === m.state.day
         v.s = m.state
-        open('')
+        if (
+          sameDay &&
+          v.outing &&
+          m.state.mode === 'open' &&
+          m.state.energy &&
+          !m.state.visited.includes(v.outing.place)
+        )
+          render()
+        else open('')
       }
       notify(m.err)
       return
@@ -301,6 +396,60 @@ function act(cmd: string) {
       document.documentElement.requestFullscreen().catch(() => notify('当前环境无法全屏'))
     else notify('请使用浏览器的全屏模式')
     return
+  }
+  if (type === 'importStory' && v.legacy && !v.saved) {
+    single(v.legacy)
+    notify('进度已复制，原来的存档仍然保留。')
+    return
+  }
+  if (type === 'album' && lanesMode) return open('album', i === 1 ? 1 : 0)
+  if (v.s?.lanes) {
+    const s = v.s
+    if (type === 'explore' && s.mode === 'open' && s.energy && !s.visited.includes(v.where)) {
+      v.outing = { place: v.where, mask: 0 }
+      v.modal = 'roam'
+      el('toast').classList.remove('show')
+      render()
+      return
+    }
+    if (v.outing) {
+      const r = v.outing
+      if (type === 'abandon' || type === 'close') return open('visit')
+      if (type === 'reach') return scene.field?.approach(i)
+      if (type === 'collect' && !L.has(r.mask, i)) {
+        if (L.size(r.mask) >= L.packSize(s, v.id)) return notify('背包满了，点已装入的物品可以放回。')
+        el('toast').classList.remove('show')
+        r.mask |= 1 << i
+        play('collect')
+        render()
+      }
+      if (type === 'drop') {
+        r.mask &= ~(1 << i)
+        render()
+      }
+      if (type === 'bring' && r.mask) return operate('forage', r.place, r.mask, { at: s.day })
+      return
+    }
+    if (type === 'design') {
+      if (!L.canOwn(s, i)) return
+      v.draft = { ...L.preferred(s, i), i }
+      v.modal = 'design'
+      el('toast').classList.remove('show')
+      render()
+      return
+    }
+    if (v.draft) {
+      const d = v.draft
+      if (type === 'cancelDesign' || type === 'close') return open('interior')
+      if (type === 'flip') {
+        d.flip = !d.flip
+        render()
+      }
+      if (type === 'storePiece') return operate(type, d.i)
+      if (type === 'arrange' && !L.placementIssue(s, d.i, d))
+        return operate('furnish', d.i, Number(d.flip), { x: d.x, y: d.y })
+      return
+    }
   }
   if (type === 'close') {
     open(v.modal === 'visit' ? 'map' : '')
@@ -415,6 +564,12 @@ function act(cmd: string) {
   if (type === 'build') scene.go(1110, 468)
   open(type, type === 'stock' && v.s?.street && v.s.step < v.s.total ? shelfTab(offer(v.s).item) : 0)
 }
+scene.positionPiece = (x, y) => {
+  if (!v.draft) return
+  v.draft.x = Math.min(1450, Math.max(150, x))
+  v.draft.y = Math.min(790, Math.max(120, y))
+  render()
+}
 document.addEventListener('click', (e) => {
   const t = e.target as HTMLElement,
     b = t.closest<HTMLButtonElement>('button[data-a]')
@@ -427,7 +582,30 @@ document.addEventListener('click', (e) => {
   act(b.dataset.a!)
 })
 document.addEventListener('keydown', (e) => {
-  if (e.isComposing || e.repeat || e.ctrlKey || e.metaKey) return
+  if (e.isComposing || e.ctrlKey || e.metaKey) return
+  if (v.draft || v.outing) {
+    if (e.key === 'Escape') return act('close')
+    if (v.outing) {
+      if (e.code === 'Space' || e.code === 'KeyE') {
+        e.preventDefault()
+        if (!e.repeat) scene.field?.nearest()
+      }
+      return
+    }
+    const d = v.draft!
+    const dx = Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft'),
+      dy = Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp')
+    if (dx || dy) {
+      e.preventDefault()
+      scene.positionPiece(d.x + dx * 8, d.y + dy * 5)
+    }
+    if (e.key === 'Enter' && !e.repeat) {
+      e.preventDefault()
+      act('arrange')
+    }
+    return
+  }
+  if (e.repeat) return
   if (e.key === 'Escape') {
     if (el('panels').querySelector('[data-a="close"]') || v.modal === 'map' || v.placing >= 0) act('close')
     else if (!v.modal && v.s?.mode === 'open') act('pause')

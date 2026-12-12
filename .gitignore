@@ -1,6 +1,8 @@
 node_modules/
 dist/
 dist-stories/
+dist-lanes/
+末日小卖部-街巷寻宝试玩.html
 末日小卖部-人情冷暖试玩.html
 .vite/
 .room-data/

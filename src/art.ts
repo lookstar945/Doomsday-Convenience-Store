@@ -1,7 +1,18 @@
 import atlas from './frames.json'
+import { routes } from './lanes'
 import type { State } from './rules'
 export type Sheet = keyof typeof atlas
-export const pictures = ['title', 'town', 'early', 'shop', 'market', ...Object.keys(atlas)]
+const expanded = import.meta.env.MODE === 'lanes'
+const atlases = (Object.keys(atlas) as Sheet[]).filter((k) => expanded || k !== 'furnish')
+export const pictures = [
+  'title',
+  'town',
+  'early',
+  'shop',
+  'market',
+  ...atlases,
+  ...(expanded ? routes : []),
+]
 // The offline edition embeds each sheet once. Keep large data URLs out of DOM fragments.
 const sources = new Map<string, string>()
 export function art(name: string) {
@@ -20,8 +31,7 @@ export function art(name: string) {
   return sources.get(name)!
 }
 export function installArt() {
-  for (const k of Object.keys(atlas))
-    document.documentElement.style.setProperty('--atlas-' + k, `url("${art(k)}")`)
+  for (const k of atlases) document.documentElement.style.setProperty('--atlas-' + k, `url("${art(k)}")`)
 }
 export const rankNames = ['街角旧铺', '温馨杂货铺', '社区便利店', '灯火超市', '繁华灯火街']
 export const thresholds = [0, 1, 4, 8, 13]
@@ -42,7 +52,8 @@ export const staff = [1, 2, 11]
 export const shopkeepers = [0, 1, 2, 11]
 export const customer = (who: number) => who + (who >= 8 ? 4 : 3)
 export function assignFrames(scene: Phaser.Scene) {
-  for (const [name, sheet] of Object.entries(atlas)) {
+  for (const name of atlases) {
+    const sheet = atlas[name]
     const texture = scene.textures.get(name)
     sheet.rects.forEach(([x, y, w, h], i) => texture.add('f' + i, 0, x, y, w, h))
   }
@@ -83,6 +94,7 @@ export function symbol(k: string) {
   if (i >= 0) return stamp('items', i, 'ico')
   const item = ['food', 'water', 'gear', 'bag'].indexOf(k)
   if (item >= 0) return stamp('objects', item + 8, 'ico')
+  if (k.startsWith('furn')) return stamp('furnish', Number(k.slice(4)), 'ico facility')
   if (k.startsWith('stock')) return stamp('stock', Number(k.slice(5)), 'ico')
   if (k.startsWith('prop')) return stamp('objects', Number(k.slice(4)), 'ico facility')
   return ''
