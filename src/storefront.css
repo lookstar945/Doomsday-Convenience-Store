@@ -1,0 +1,829 @@
+/* Walnut framing, worn brass edges and the same object atlas used in the shop. */
+:root {
+  --wood:
+    repeating-linear-gradient(177deg, #f6b15008 0px 2px, #210c110f 2px 4px, transparent 4px 9px),
+    linear-gradient(#543324, #301e20 75%, #291919);
+  --darkwood:
+    repeating-linear-gradient(4deg, #f1985106 0 2px, transparent 2px 5px),
+    linear-gradient(108deg, #39231c, #22181b 61%, #382119);
+  --rim:
+    0 2px 0 2px #29151a, 0 0 0 2px #241114, 0 4px 0 2px #130f16, 0 6px 9px #1b0a1299,
+    inset 0 0 0 2px #804925, inset 0 0 0 3px #281819;
+  --tint: #e5caa0;
+  --gold: #ffcb72;
+}
+#loading {
+  background: radial-gradient(ellipse at center, #482c20, #17151f);
+  color: #ffde98;
+}
+#scene,
+canvas {
+  image-rendering: auto;
+}
+.ico.tile,
+.portrait.tile {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  flex: none;
+  line-height: 1;
+  font-style: normal;
+}
+.tile > i {
+  display: block;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0px 1.5px 0px #250e0c52);
+}
+.portrait {
+  height: 5.7rem;
+  width: 5.7rem;
+}
+.panel,
+nav,
+.hint,
+.mapfoot,
+.quick,
+.mini,
+.mark button,
+.pin button:not(.gold),
+button:not(.gold):not(.tabs button):not(.quick) {
+  background: var(--wood);
+  border-color: #d5934f;
+  color: #ffe7b4;
+}
+.panel,
+nav,
+.mapfoot {
+  border-color: #ffce78;
+  box-shadow: var(--rim);
+  border-radius: 10px;
+  background: var(--darkwood);
+}
+button:not(.gold):not(.tabs button) {
+  box-shadow:
+    inset 0 1px #ffc36542,
+    inset 0 -3px #160b0a4f,
+    0 0 0 2px #281217,
+    0 3px 0 1px #18101a;
+  text-shadow: 0 2px #2c1214;
+}
+button.gold {
+  background:
+    repeating-linear-gradient(-8deg, #e5962c07 0 3px, transparent 3px 7px),
+    linear-gradient(#ffdf8b, #ffb147 86%, #e88632);
+  color: #422012;
+  text-shadow: 0 1px #ffe3a6;
+  box-shadow:
+    0 0 0 2px #622617,
+    0 4px 0 1px #843b18,
+    0 4px 0 3px #201218,
+    inset 0 1px #fff0ba,
+    inset 0 -3px #c4713885;
+}
+button:enabled:focus-visible {
+  outline: 3px solid #fff1a4;
+}
+.tools .square,
+button.online {
+  border-radius: 9px;
+}
+.menu button:not(.gold) {
+  background: var(--wood);
+  border-color: #d79851;
+}
+.menu button .tile {
+  font-size: 1.33em;
+  margin: -0.2em 0;
+}
+.menu button .tile i {
+  filter: drop-shadow(1px 2px 1px #260a11);
+}
+.clock .ico {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.clock {
+  padding: 0.46em 1.12em 0.52em 0.85em;
+}
+.clock small {
+  color: #f7d794;
+}
+.stats {
+  padding: 0.42rem 0.55rem;
+  gap: 0.25em;
+}
+.stats span {
+  background: linear-gradient(#190f13d9, #35201dbd);
+  border: 1px solid #82502e;
+  border-radius: 6px;
+  padding: 0.36em 0.78em;
+  box-shadow: inset 0 2px 2px #1a0f0ebf;
+}
+.stats span:first-child {
+  border: 1px solid #82502e;
+}
+.stats span .ico {
+  width: 1.9em;
+  height: 1.91em;
+  margin-right: 0.08em;
+}
+.stats b {
+  color: #ffe3a5;
+  text-shadow: 1px 2px #1d0d0e;
+}
+.stats small {
+  color: #f9ddb5;
+}
+.shop-rank {
+  justify-content: start;
+  text-align: left;
+  gap: 0.65em;
+}
+.shop-rank span small {
+  display: block;
+  text-shadow: none;
+  font-size: 0.83em;
+  margin-top: 0.2em;
+  color: #fbd791;
+}
+.shop-rank .ico {
+  width: 1.85em;
+  height: 2em;
+}
+.goalbar {
+  top: calc(2vh + 5.75rem);
+}
+.mini {
+  border-radius: 6px;
+}
+nav {
+  position: relative;
+  padding: 0.55em 0.75em;
+  gap: 0.68em;
+  justify-content: center;
+  width: fit-content;
+  margin: auto;
+}
+nav:before,
+nav:after {
+  content: '';
+  position: absolute;
+  left: -0.44rem;
+  top: 50%;
+  width: 0.7rem;
+  height: 0.7rem;
+  transform: translateY(-50%) rotate(45deg);
+  border: 1px solid #f9c071;
+  background: #bb6931;
+  box-shadow:
+    inset 0 0 0 2px #5b2d19,
+    0 0 0 2px #261419;
+  pointer-events: none;
+}
+nav:after {
+  left: auto;
+  right: -0.44rem;
+}
+nav button {
+  min-height: 3.4em;
+  min-width: 6.4em;
+  padding: 0.35em 0.84em;
+  gap: 0.6em;
+  border-radius: 6px;
+}
+nav button .ico {
+  width: 2.45rem;
+  height: 2.42rem;
+}
+nav button:not(.gold) {
+  background: var(--wood);
+  border: 1px solid #99552c;
+}
+nav small {
+  right: -0.35em;
+  top: -0.46em;
+  border-radius: 9px;
+  line-height: 1.48;
+  font-size: 0.77em;
+}
+nav kbd {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-size: 0.61em;
+  font-weight: 400;
+  opacity: 0.75;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.foot {
+  bottom: 2.15vh;
+  gap: 0.87em;
+}
+.hint {
+  border-radius: 7px;
+}
+.hint span {
+  border-color: #be8554;
+}
+.quick {
+  background: linear-gradient(#4a8e71, #23564c);
+  border-color: #bfe197;
+  color: #fff2c8;
+}
+.mark button {
+  background: var(--wood);
+  padding: 0.45em 0.81em;
+  border: 1px solid #fcd493;
+  border-radius: 7px;
+}
+.mark.sale button,
+.mark.event button {
+  color: #51251a !important;
+  text-shadow: none !important;
+  background: linear-gradient(#fff5d1, #ffdda0) !important;
+  border: 2px solid #fff3c0 !important;
+  box-shadow:
+    0 0 0 2px #784221,
+    0 0 0 4px #2a1618,
+    0 5px #59301e !important;
+}
+.mark.event button {
+  font-size: 0.86rem;
+  padding: 0.32em 0.64em;
+}
+.mark.sale button {
+  border-radius: 13px;
+  font-size: clamp(12px, 1.05vw, 20px);
+  gap: 0.28em;
+  padding: 0.4em 0.72em;
+}
+.mark.sale button > .tile {
+  width: 2em;
+  height: 2.2em;
+  margin-right: 0.18em;
+}
+.mark.sale span {
+  display: flex;
+  align-items: center;
+  gap: 0.27em;
+}
+.mark.sale:after,
+.mark.event:after {
+  border-top-color: #ffdf9d;
+  bottom: -11px;
+  border-width: 12px 8px 0;
+  left: calc(50% - 8px);
+  filter: drop-shadow(0 3px 0 #301617);
+}
+.mark.sale:after {
+  animation: none;
+}
+.mark.exit button {
+  padding: 0.36em 0.8em;
+}
+.mark:after {
+  pointer-events: none;
+}
+.map .paths {
+  position: absolute;
+  width: min(100vw, 177.78dvh);
+  aspect-ratio: 16/9;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.paths > svg {
+  width: 100%;
+  height: 100%;
+}
+.paths > svg path {
+  fill: none;
+  stroke: #ffe59b;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 5 10;
+  filter: drop-shadow(0 2px 2px #311419);
+}
+.paths .walked {
+  stroke: #86dfba;
+}
+.pin .ico.tile {
+  width: 2.3em;
+  height: 2.3em;
+}
+.pin button {
+  border-radius: 10px;
+}
+#toast {
+  background: var(--darkwood);
+  box-shadow: var(--rim);
+}
+/* Paper menus with a separated title and a small portrait, left side opens to the till. */
+.overlay {
+  background: #1b0f1866;
+  backdrop-filter: blur(2px);
+}
+.popup.panel {
+  width: min(32rem, 95vw);
+  background: var(--darkwood);
+  box-shadow:
+    var(--rim),
+    0 24px 48px #0a080dbc;
+  padding: 4px;
+  border-radius: 12px;
+}
+.popup .head {
+  background: var(--wood);
+  border-radius: 7px 7px 0 0;
+  padding: 0.56rem 1.08rem 0.68rem;
+  border-bottom: 2px solid #ac6634;
+}
+.popup .head > .tile {
+  width: 1.62em;
+  height: 1.55em;
+}
+.popup .head h2 {
+  color: #ffe8b2;
+  text-shadow: 1px 2px #290e18;
+}
+.popup .content {
+  padding: 1.08em 1.22em 1.3em;
+  border-radius: 0 0 7px 7px;
+  background:
+    repeating-linear-gradient(2deg, #85451d03 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at 45% 23%, #fff2d6 0%, #f8e2b6 67%, #edc887);
+  box-shadow:
+    inset 0 0 0 2px #b57a40,
+    inset 0 0 0 4px #ffe5aa,
+    inset 0 0 0 5px #b87c3f9e,
+    inset 0 0 1.4rem #aa5b204f;
+  color: #492619;
+  scrollbar-color: #a56838 #f2d49b;
+}
+.content .note,
+.content label {
+  color: #603e28;
+}
+.content input {
+  background: #fff7dc;
+  color: #4e301d;
+}
+.content .danger {
+  color: #a52616 !important;
+}
+.content .amount {
+  color: #a04018;
+}
+.content small {
+  color: #795032;
+}
+.content .row,
+.content .goods {
+  border-bottom-color: #ab753d91;
+}
+.content .row:last-child {
+  border-bottom: none;
+}
+.content .tabs {
+  border-bottom-color: #bb854a;
+}
+.content .tabs button {
+  color: #886041;
+}
+.content .tabs button.active {
+  color: #6c2412;
+  border-color: #bd5224;
+}
+.content .tabs button:hover {
+  filter: none;
+}
+.content .row button {
+  flex: none;
+}
+.content .quote {
+  display: flex;
+  align-items: center;
+  gap: 1.05em;
+  margin-bottom: 0.8rem;
+}
+.quote p {
+  padding: 0.8em 1em;
+  position: relative;
+  flex: 1;
+  background: #fff6de;
+  border: 1px solid #ae7648;
+  border-radius: 6px;
+  color: #5e351e;
+  font-weight: 600;
+}
+.quote p:before {
+  content: '';
+  position: absolute;
+  left: -0.4em;
+  top: 45%;
+  width: 0.7em;
+  height: 0.7em;
+  transform: rotate(-45deg);
+  background: #fff6de;
+  border-top: 1px solid #ae7648;
+  border-left: 1px solid #ae7648;
+}
+.content .portrait {
+  position: relative;
+  align-items: end;
+  border: 2px solid #9a552b;
+  background: radial-gradient(#f9d188, #d68b46);
+  box-shadow:
+    0 0 0 2px #fdf2cb,
+    0 0 0 3px #9e6035;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.content .portrait > i {
+  margin-bottom: -2%;
+}
+.content .row.demand {
+  background: #fff6d09c;
+  border: 1px solid #b47940;
+  box-shadow: inset 0 0 0 2px #f7daab;
+  align-items: center;
+}
+.demand strong > .ico {
+  float: left;
+  margin-right: 0.64em;
+  width: 2.75em;
+  height: 2.7em;
+}
+.demand small {
+  margin-left: 4.7em;
+}
+.content .row.demand > .amount {
+  background: #fff0c8;
+  box-shadow: 0 0 0 1px #dfa35a;
+  border-radius: 0.4em;
+  padding: 0.44em;
+}
+.content .row.demand > .amount .ico {
+  width: 1.55em;
+  height: 1.55em;
+}
+.content .goods > div:first-child > .ico {
+  width: 2.3rem;
+  height: 2.4rem;
+}
+.content .goods > div:first-child small {
+  font-size: 0.9em;
+}
+.rack {
+  display: flex;
+  gap: 3px;
+  margin-left: auto;
+}
+.rack > i {
+  display: grid;
+  place-items: center;
+  width: 1.95em;
+  height: 2em;
+  box-shadow: inset 0 1px 3px #4627187a;
+  background: #ca9552ad;
+  border: 1px solid #916136;
+  border-radius: 4px;
+}
+.rack .ico {
+  width: 1.7em;
+  height: 1.7em;
+}
+.content .goods {
+  padding: 0.6em 0 1em;
+}
+.rankNote {
+  padding: 0.66em 0.9em;
+  margin-bottom: 0.65em;
+  border: 1px solid #bf8847;
+  border-radius: 5px;
+  background: #ffe8ba;
+}
+.rankNote small {
+  display: block;
+}
+.rankNote > .ico,
+.content .row .facility,
+.content .row .portrait {
+  float: left;
+  width: 3.4rem;
+  height: 3.4rem;
+  margin-right: 0.8rem;
+}
+[data-screen='cat'] .portrait {
+  float: left;
+  margin: 0 1rem 1rem 0;
+}
+[data-screen='cat'] .actions {
+  clear: both;
+}
+[data-screen='journal'] .content {
+  background:
+    repeating-linear-gradient(transparent 0 27px, #ac6d3324 27px 28px),
+    linear-gradient(98deg, #dcac6d, #ffedbf 7%, #f6dfae 93%, #e2b877);
+}
+.content .row .portrait {
+  margin-left: 0.16em;
+  height: 3.2rem;
+  width: 3.2rem;
+}
+.content button:disabled {
+  opacity: 0.57;
+}
+.content .goods .actions {
+  gap: 0.7em;
+}
+.content .row small {
+  line-height: 1.52;
+}
+.content .row .pair {
+  flex: none;
+}
+@media (min-width: 1000px) {
+  [data-screen='deal'] .overlay,
+  [data-screen='stock'] .overlay,
+  [data-screen='build'] .overlay,
+  [data-screen='crew'] .overlay {
+    place-items: center start;
+    padding-left: 4.7vw;
+    background: linear-gradient(90deg, #1b0b14b8, #140d1f19 63%);
+    backdrop-filter: none;
+  }
+  [data-screen='deal'] .popup,
+  [data-screen='stock'] .popup,
+  [data-screen='build'] .popup,
+  [data-screen='crew'] .popup {
+    width: min(37vw, 32rem);
+  }
+}
+@media (max-width: 1150px) {
+  .stats span {
+    padding: 0.34em 0.48em;
+  }
+  nav button {
+    min-width: 5em;
+    padding: 0.3em 0.55em;
+  }
+  nav button .ico {
+    width: 2.12em;
+    height: 2.12em;
+  }
+  .stats span .ico {
+    width: 1.6em;
+    height: 1.6em;
+  }
+}
+@media (max-width: 930px), (max-height: 560px) {
+  .clock .ico {
+    width: 1.7em;
+    height: 1.7em;
+  }
+  .stats span {
+    padding: 0.2em 0.46em;
+  }
+  .goalbar {
+    top: calc(2.2vh + 4.65rem);
+  }
+  nav button {
+    min-width: 5.2em;
+    min-height: 2.82em;
+    gap: 0.32em;
+    padding: 0.24em 0.44em;
+  }
+  .mark.sale button > .tile {
+    width: 1.55em;
+    height: 1.65em;
+  }
+  .mark.event button {
+    font-size: 0.88em;
+  }
+  .mark button {
+    font-size: 0.88em;
+  }
+  .foot {
+    gap: 0.74em;
+  }
+  .content .portrait {
+    width: 4rem;
+    height: 4rem;
+  }
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  .inside .maphead {
+    top: 4vh;
+  }
+  .map .paths {
+    width: 112vw;
+    top: 48%;
+  }
+  .stats {
+    gap: 0.11em;
+    padding: 0.42em;
+  }
+  .stats span {
+    border: 0 !important;
+    flex: auto;
+    justify-content: center;
+    gap: 0.15em;
+    padding: 0.37em 0.04em;
+  }
+  .stats span .ico {
+    width: 1.45em;
+    height: 1.45em;
+  }
+  .goalbar {
+    top: calc(2.4vh + 8.55rem);
+    align-items: center;
+  }
+  .shop-rank span small {
+    display: inline;
+    margin-left: 0.6em;
+  }
+  .shop-rank .ico {
+    width: 1.4em;
+    height: 1.42em;
+  }
+  nav {
+    width: 100%;
+    padding: 0.65em;
+    gap: 0.64em;
+  }
+  nav button {
+    gap: 0.37em;
+    font-size: clamp(11px, 3.26vw, 14px);
+    padding: 0.32em 0.26em;
+    min-width: 0;
+    min-height: 3.15em;
+  }
+  nav button .ico {
+    width: 2em;
+    height: 2em;
+  }
+  .inside #marks .mark.sale {
+    transform: translate(-45%, calc(-100% - 5px));
+  }
+  .inside #marks .mark.sale button {
+    padding: 0.16em 0.45em;
+  }
+  .inside #marks .mark.event {
+    top: 13% !important;
+  }
+  .inside #marks .mark.sale button > .tile {
+    width: 1.62em;
+    height: 1.7em;
+  }
+  .inside #marks .mark.sale:after {
+    bottom: -6px;
+    border-width: 6px 5px 0;
+    left: calc(50% - 5px);
+  }
+  .inside #marks .mark.exit {
+    left: 36% !important;
+    top: 67% !important;
+  }
+  .content .goods > div:first-child {
+    font-size: 0.85rem;
+    gap: 0.38em;
+  }
+  .rack > i {
+    width: 1.65em;
+    height: 1.8em;
+  }
+  .rack .ico {
+    width: 1.45em;
+    height: 1.45em;
+  }
+  .content .goods > div:first-child > .ico {
+    width: 1.9rem;
+    height: 2rem;
+  }
+  .content .row .facility {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  .row button {
+    padding: 0.54em 0.7em;
+  }
+  .content .row .portrait {
+    width: 2.75em;
+    height: 2.75em;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  nav {
+    gap: 0.55em;
+    padding: 0.48em 0.56em;
+  }
+  nav button {
+    font-size: 0.93em;
+    min-height: 2.2em;
+    min-width: 0;
+  }
+  nav button .ico {
+    width: 1.85em;
+    height: 1.85em;
+  }
+  .mark.sale button {
+    padding: 0.26em 0.52em;
+  }
+  .mark button {
+    font-size: 0.82em;
+  }
+  .stats span .ico {
+    width: 1.45em;
+    height: 1.45em;
+  }
+  .stats {
+    padding: 0.35em 0.42em;
+  }
+}
+@media (max-width: 359px) {
+  .stats span b {
+    font-size: 0.91em;
+  }
+  .stats span .ico {
+    width: 1.25em;
+    height: 1.25em;
+  }
+  .rack > i {
+    width: 1.38em;
+  }
+  .content .goods > div:first-child {
+    font-size: 0.78em;
+  }
+}
+.content .row > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.content .row .pair {
+  flex: none;
+}
+.content .row.demand > div:first-child {
+  flex: 1;
+}
+.content .row:has(.facility) small {
+  margin-left: 4.9em;
+}
+.content .row:has(.facility) small + .amount {
+  white-space: nowrap;
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  .inside:not(.placing) #marks .mark:nth-child(2) {
+    top: 19% !important;
+    left: 77% !important;
+  }
+  .inside:not(.placing) #marks .mark:nth-child(1) {
+    top: 19% !important;
+    left: 23% !important;
+  }
+  .inside #marks .mark.event {
+    top: 6% !important;
+  }
+  .inside #marks .mark.exit {
+    left: 31% !important;
+    top: 69% !important;
+  }
+  .inside #marks .mark.sale {
+    transform: translate(-57%, calc(-100% - 7px));
+  }
+  .inside #marks .mark.sale:after {
+    left: calc(57% - 5px);
+  }
+  .inside .paths {
+    width: min(112vw, 142dvh);
+  }
+  .map .paths .pin button {
+    font-size: clamp(10px, 2.8vw, 13px);
+    padding: 0.62em 0.8em;
+  }
+  .map .paths .pin .ico.tile {
+    width: 1.95em;
+    height: 2em;
+  }
+  .content .row:has(.facility) small {
+    margin-left: 0;
+  }
+  .content .row:has(.facility) .facility {
+    margin-right: 0.5em;
+  }
+  .content .row:has(.facility) strong {
+    font-size: 0.91em;
+  }
+  .content .row:has(.facility) .pair {
+    flex-direction: column;
+  }
+}
+@media (max-width: 930px) and (orientation: landscape) {
+  .inside:not(.placing) #marks .mark:nth-child(2) {
+    top: 21% !important;
+    left: 80% !important;
+  }
+}

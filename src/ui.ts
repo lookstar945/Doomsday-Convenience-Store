@@ -1,6 +1,8 @@
 import * as R from './rules'
 import { muted } from './sound'
-import { slots, type Peer } from './world'
+import type { Peer } from './world'
+import { slots } from './decor'
+import { art, symbol, rank, rankNames, thresholds, points, portrait, staff, customer } from './art'
 export type View = {
   s?: R.State
   modal: string
@@ -61,6 +63,8 @@ const paths: Record<string, string> = {
 }
 export function icon(k: string) {
   if (!k) return ''
+  const graphic = symbol(k)
+  if (graphic) return graphic
   return `<svg class="ico" aria-hidden="true" viewBox="0 0 24 24">${pict[k] || `<path d="${paths[k]}" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`}</svg>`
 }
 export function btn(id: string, label: string, pic = '', cls = '', disabled = false, title = '') {
@@ -78,7 +82,7 @@ const amount = (i: number, n: number | string) => `<b class="amount">${icon(R.ic
 const resource = (pic: string, val: string | number, name: string) =>
   `<span title="${name}">${icon(pic)}<small>${name}</small><b>${val}</b></span>`
 const isHost = (v: View) => !v.code || v.id === 0
-const art = (k: string) => (window as any).SHOP_ART?.[k] || './' + k + '.png'
+
 const weatherIcon = (s: R.State) => ([1, 5].includes(R.sky(s)) ? 'rain' : 'sun')
 export function title(v: View) {
   return `<div class="shade"></div><div class="title-tools">${tools()}</div>
@@ -89,7 +93,7 @@ export function title(v: View) {
  ${btn(v.saved ? 'confirmNew' : 'new', v.saved ? '新开一家店' : '开始营业', v.saved ? 'plus' : 'play', v.saved ? '' : 'gold')}
  ${btn('lobby', '好友联机 <small>2–4 人</small>', 'users')}
  ${btn('help', '店主手册', 'book')}
- </div></main><footer><span>${icon('save')} ${v.storage ? '本地存档' : '临时模式 · 无法保存'}</span><span>灯火街　/　试玩版 0.1</span></footer>`
+ </div></main><footer><span>${icon('save')} ${v.storage ? '本地存档' : '临时模式 · 无法保存'}</span><span>灯火街　/　试玩版 0.2</span></footer>`
 }
 export function hud(v: View) {
   const s = v.s!
@@ -111,7 +115,7 @@ export function hud(v: View) {
   return `<header><div class="clock panel">${icon(weatherIcon(s))}<div><strong>${day(s.day)}</strong><small>${clock(s)}　${R.weather[R.sky(s)]}</small></div></div>
  <div class="stats panel">${resource('coin', s.cash, '钱币')}${R.goods.map((g, i) => resource(R.icons[i], R.count(s, i), g)).join('')}${resource('heart', s.hp + '/6', '店况')}${resource('star', s.rep, '口碑')}</div>
  <div class="tools">${v.code ? btn('seats', v.peers.length + '/4', 'users', 'online') : ''}${sound()}${square('pause', 'pause', '暂停与存档')}</div></header>
- <div class="goalbar">${btn('journal', s.levels[4] === 3 && s.district === 6 ? '百日灯火 · 街区重生' : s.levels[4] === 3 ? '灯塔已点亮 · 坚守 100 天' : s.levels[4] ? '升级街区灯塔 ' + s.levels[4] + '/3' : '重建街区灯塔', 'flag', 'mini')}${btn('help', '手册', 'book', 'mini')}</div>
+ <div class="goalbar">${btn('journal', `<span>${rankNames[rank(s) - 1]}<small>店铺等级 ${rank(s)} / 5</small></span>`, 'lamp', 'mini shop-rank')}${btn('help', '手册', 'book', 'mini')}</div>
  <div class="foot">
  <div class="ribbon">${btn(primary, `<span>${s.step}/${s.total}</span> ${hint}${icon('right')}`, '', 'hint')}
  ${quick}${btn(
@@ -153,7 +157,7 @@ export function marks(v: View) {
   const sale = s.step < s.total
   return (
     mark('stock', 448, 247, '货架', 'box') +
-    mark('build', 1240, 270, '工作台', 'hammer') +
+    mark('build', 1260, 212, '工作台', 'hammer') +
     (!s.eventDone ? mark('event', 809, 195, '街坊来信', 'mail', 'event') : '') +
     (sale
       ? mark(
@@ -165,7 +169,7 @@ export function marks(v: View) {
           'sale',
         )
       : mark('night', 1150, 502, '今日打烊', 'moon')) +
-    mark('map', 632, 665, '出门探索', 'map', 'exit')
+    mark('map', 520, 635, '出门探索', 'map', 'exit')
   )
 }
 export function mapView(v: View) {
@@ -173,11 +177,11 @@ export function mapView(v: View) {
   const xy = [
     [24, 25],
     [73, 22],
-    [20, 69],
-    [78, 68],
+    [23, 71],
+    [77, 71],
   ]
   return (
-    `<div class="maphead panel">${btn('close', '回店', 'back')}<b>灯火街</b><span>${icon('bolt')} 探索 ${s.energy} / ${R.energy(s)}</span></div>` +
+    `<div class="maphead panel">${btn('close', '回店', 'back')}<b>灯火街</b><span>${icon('bolt')} 探索 ${s.energy} / ${R.energy(s)}</span></div><div class="paths"><svg viewBox="0 0 1000 562" preserveAspectRatio="none">${xy.map(([x, y], i) => `<path class="${s.visited.includes(i) ? 'walked' : ''}" d="M 500 330 Q ${x * 10} 318 ${x * 10} ${y * 5.62}"/>`).join('')}</svg>` +
     xy
       .map(([x, y], i) => {
         const t = R.trip(s, i),
@@ -185,7 +189,7 @@ export function mapView(v: View) {
         return `<div class="pin" style="left:${x}%;top:${y}%">${btn('visit:' + i, `<span>${R.places[i]}<small>${seen ? '已搜过' : R.goods[t.item] + ' ×' + t.amount + (i === 0 ? ' ＋' + t.cash + ' 币' : '')}</small></span>`, seen ? 'check' : R.icons[t.item], seen ? '' : 'gold', seen || !s.energy)}</div>`
       })
       .join('') +
-    `<div class="mapfoot">${s.energy ? '选一个地点探索，每次消耗 1 次机会。' : '今天走累了，明天再来吧。'}</div>`
+    `</div><div class="mapfoot">${s.energy ? '选一个地点探索，每次消耗 1 次机会。' : '今天走累了，明天再来吧。'}</div>`
   )
 }
 const row = (lead: string, end = '', cls = '') => `<div class="row ${cls}"><div>${lead}</div>${end}</div>`
@@ -388,7 +392,7 @@ export function modal(v: View): string {
           R.goods
             .map((g, i) => {
               const cost = R.buyPrice(s, i)
-              return `<div class="goods"><div>${icon(R.icons[i])}<b>${g}</b>　仓库 ${s.bag[i]}　上架 ${s.shelf[i]} / ${R.capacity(s)}</div>${actions(btn('take:' + i, '下架', 'minus', '', !s.shelf[i]), btn('stock:' + i, '上架', 'plus', '', !s.bag[i] || s.shelf[i] >= R.capacity(s)), btn('buy:' + i, s.stock[i] ? '进货 ' + cost + ' 币' : '售罄', 'coin', 'gold', !s.stock[i] || s.cash < cost))}</div>`
+              return `<div class="goods"><div>${icon(R.icons[i])}<b>${g}</b><small>仓库 ${s.bag[i]}</small><div class="rack" title="已上架 ${s.shelf[i]} 件">${Array.from({ length: R.capacity(s) }, (_, j) => `<i>${s.shelf[i] > j ? icon(R.icons[i]) : ''}</i>`).join('')}</div><b>${s.shelf[i]}/${R.capacity(s)}</b></div>${actions(btn('take:' + i, '下架', 'minus', '', !s.shelf[i]), btn('stock:' + i, '上架', 'plus', '', !s.bag[i] || s.shelf[i] >= R.capacity(s)), btn('buy:' + i, s.stock[i] ? '进货 ' + cost + ' 币' : '售罄', 'coin', 'gold', !s.stock[i] || s.cash < cost))}</div>`
             })
             .join('') +
           actions(
@@ -410,7 +414,7 @@ export function modal(v: View): string {
       return box(
         R.people[o.who],
         'shop',
-        note('“' + R.lines[o.who] + '”') +
+        `<div class="quote">${portrait(customer(o.who))}<p>“${R.lines[o.who]}”</p></div>` +
           row(
             desc(
               icon(R.icons[i]) + R.goods[i] + ' × ' + qty,
@@ -460,7 +464,8 @@ export function modal(v: View): string {
       return box(
         '橘子',
         'cat',
-        note(s.cat ? '它把脑袋埋进爪子，眯着眼晒着灯光。' : '它歪着脑袋，用尾巴拍了拍空饭碗。') +
+        portrait(-1) +
+          note(s.cat ? '它把脑袋埋进爪子，眯着眼晒着灯光。' : '它歪着脑袋，用尾巴拍了拍空饭碗。') +
           actions(
             back(),
             btn('cat:0', '投喂罐头 · 口碑 +' + (2 + R.perk(s, 3)), 'food', 'gold', s.cat || !R.count(s, 0)),
@@ -513,7 +518,7 @@ export function modal(v: View): string {
                   const c = R.buildCost(s, i),
                     max = s.levels[i] === c.max
                   return row(
-                    desc(icon(pic) + g + '　' + s.levels[i] + '/' + c.max, d) +
+                    desc(icon('prop' + i) + g + '　' + s.levels[i] + '/' + c.max, d) +
                       (max
                         ? ''
                         : `<small>${amount(3, c.cash)}　${amount(2, c.parts)}　${c.rep ? '需口碑 ' + c.rep : ''}</small>`),
@@ -531,7 +536,7 @@ export function modal(v: View): string {
           R.crew
             .map(([n, job, role], i) =>
               row(
-                desc(n + ' · ' + job, role),
+                desc(portrait(staff[i]) + n + ' · ' + job, role),
                 s.hired[i]
                   ? btn('fire:' + i, '辞退', '', '', !host)
                   : btn('hire:' + i, '招募', '', 'gold', s.cash < 12 || s.rep < 5),
@@ -549,10 +554,12 @@ export function modal(v: View): string {
         'book',
         tabs(v.tab, ['目标', '流水', '专长']) +
           [
-            row(
-              desc('点亮街区灯塔　' + s.levels[4] + '/3', '灯塔能减轻每 7 天一次的暴雨损伤。'),
-              btn('beacon', '查看', 'lamp', 'gold'),
-            ) +
+            `<div class="rankNote">${icon('lamp')}<b>${rankNames[rank(s) - 1]} · ${rank(s)} 级</b>
+            <small>${rank(s) < 5 ? '再建造、升级设施或完成街区工程 ' + (thresholds[rank(s)] - points(s)) + ' 次，升级为「' + rankNames[rank(s)] + '」。' : '所有店面装饰已解锁。'}</small></div>` +
+              row(
+                desc('点亮街区灯塔　' + s.levels[4] + '/3', '灯塔能减轻每 7 天一次的暴雨损伤。'),
+                btn('beacon', '查看', 'lamp', 'gold'),
+              ) +
               (project
                 ? row(
                     desc('街区重建 ' + s.district + '/6 · ' + project.name, project.desc) +

@@ -1,7 +1,7 @@
 {
   "id": "last-shop",
   "title": "末日小卖部",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "claims": {
     "knowledge": false,
     "agents": false

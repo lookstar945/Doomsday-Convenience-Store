@@ -1,49 +1,51 @@
 import Phaser from 'phaser'
-import { paint } from './pixels'
+import { art, assignFrames, pictures, room, shopkeepers, customer, staff, outfits } from './art'
+import { Decor } from './decor'
 import { offer, sky, type State } from './rules'
 export type XY = { x: number; y: number }
 export type Peer = XY & { id: number; name: string }
-export const slots = [
-  [370, 502],
-  [580, 434],
-  [745, 360],
-  [911, 394],
-  [1080, 455],
-  [524, 579],
-  [700, 643],
-  [909, 658],
-]
-const door = { x: 780, y: 736 },
-  desk = { x: 1018, y: 566 },
-  shelves = { x: 496, y: 480 }
+const door = { x: 780, y: 731 },
+  desk = { x: 1023, y: 537 },
+  shelves = { x: 649, y: 494 }
 export const spawn = (id: number) => ({ x: [772, 650, 850, 610][id], y: [523, 576, 440, 492][id] })
 export function floor(x: number, y: number) {
-  const yy = Math.min(740, Math.max(320, y))
-  const edge = Math.min(450, (yy - 280) * 2.5, (780 - yy) * 2.15)
-  return { x: Math.round(Phaser.Math.Clamp(x, 790 - edge, 790 + edge)), y: Math.round(yy) }
+  const yy = Math.min(723, Math.max(383, y))
+  const width = Math.min(344, (yy - 263) * 2.25, (756 - yy) * 2)
+  // Stay in the walkable aisles beside the table and along the counter.
+  const left = yy > 449 && yy < 610 ? 646 : yy <= 449 ? 540 : 621
+  const right = yy < 455 ? 1070 : yy > 569 ? 975 : 1159
+  return {
+    x: Math.round(Phaser.Math.Clamp(x, Math.max(790 - width, left), Math.min(790 + width, right))),
+    y: Math.round(yy),
+  }
 }
 type Walker = {
   sprite: Phaser.GameObjects.Image
-  base: Phaser.GameObjects.Ellipse
-  look: string
+  base: Phaser.GameObjects.Image
+  look: number
   goal: XY
   label?: Phaser.GameObjects.Text
   face: boolean
+  carryUntil: number
+  restUntil: number
 }
 export class Shop extends Phaser.Scene {
   bg!: Phaser.GameObjects.Image
-  tint!: Phaser.GameObjects.Rectangle
+  decor!: Decor
   fx!: Phaser.GameObjects.Graphics
-  props: Phaser.GameObjects.Image[] = []
+
   actors = new Map<number, Walker>()
   me = 0
   seedKey = ''
-  dayKey = ''
+
   state?: State
-  guests: Peer[] = []
+
   ready = false
   page = 'title'
   catAt = 0
+  catPose = 4
+  catFollow = 0
+  registerUntil = 0
   route: XY[] = []
   cursor?: XY
   lastMove = 0
@@ -54,29 +56,28 @@ export class Shop extends Phaser.Scene {
   tap = (_: string) => {}
   onReady = () => {}
   preload() {
-    for (const k of ['title', 'shop', 'town'])
-      this.load.image(k, (window as any).SHOP_ART?.[k] || './' + k + '.png')
+    this.load.on('progress', (progress: number) => {
+      const status = document.getElementById('loading')
+      if (status) status.textContent = '正在点亮灯火街　' + Math.round(progress * 100) + '%'
+    })
+    for (const k of pictures) this.load.image(k, art(k))
   }
   create() {
-    for (let id = 0; id < 8; id++)
-      for (const back of [true, false])
-        for (let j = 0; j < 3; j++)
-          this.textures.addCanvas('p' + id + Number(back) + j, paint('person', id, j, back))
-    for (let j = 0; j < 3; j++) this.textures.addCanvas('cat0' + j, paint('cat', 0, j))
-    for (let id = 0; id < 5; id++)
-      for (let n = 1; n <= 3; n++) this.textures.addCanvas('b' + id + n, paint('building', id, n))
+    assignFrames(this)
     this.bg = this.add.image(800, 450, 'title').setDisplaySize(1600, 900)
-    this.tint = this.add.rectangle(800, 450, 1600, 900, 0x171332, 0).setDepth(1000)
+    this.decor = new Decor(this)
     this.fx = this.add.graphics().setDepth(1200)
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (!this.state || this.lock || this.page !== 'shop') return
       const { x, y } = pointer
       const cat = this.actors.get(11)?.sprite,
         npc = this.actors.get(10)?.sprite
-      const hit = (o: Phaser.GameObjects.Image | undefined) =>
-        o && Math.abs(o.x - x) < 52 && Math.abs(o.y - 50 - y) < 65
+      const hit = (o?: Phaser.GameObjects.Image) => o && o.getBounds().contains(x, y)
       if (hit(npc)) return this.tap('deal')
       if (hit(cat)) return this.tap('cat')
+      for (const id of [21, 22, 23]) if (hit(this.actors.get(id)?.sprite)) return this.tap('crew')
+      const use = this.decor.hit(x, y)
+      if (use) return this.tap(use)
       if (y < 423 && x < 667) return this.tap('stock')
       if (y < 415 && x > 1080) return this.tap('build')
       if (x > 1060 && x < 1340 && y > 459 && y < 680) return this.tap('deal')
@@ -99,15 +100,39 @@ export class Shop extends Phaser.Scene {
       this.moved(a.goal)
     }
   }
-  actor(id: number, look: string, p: XY) {
-    const sprite = this.add
-      .image(p.x, p.y, look + '00')
-      .setOrigin(0.5, 1)
-      .setScale(id === 11 ? 2.25 : 3.1)
-    const base = this.add.ellipse(p.x, p.y - 4, id === 11 ? 64 : 83, id === 11 ? 16 : 24, 0x31182b, 0.4)
-    const a: Walker = { sprite, base, goal: p, look, face: false }
+  actor(id: number, look: number, p: XY) {
+    const key = look < 0 ? 'orange' : outfits[Math.floor(look / 3)]
+    const sprite = this.add.image(p.x, p.y, key, 'f' + (look < 0 ? 4 : (look % 3) * 6)).setOrigin(0.5, 1)
+    const base = this.add
+      .image(p.x, p.y - 5, 'contact')
+      .setDisplaySize(id === 11 ? 100 : 136, id === 11 ? 30 : 43)
+    const a: Walker = { sprite, base, goal: p, look, face: false, carryUntil: 0, restUntil: 0 }
     this.actors.set(id, a)
     return a
+  }
+  gesture(type: string, by: number, served: boolean) {
+    const player = this.actors.get(by),
+      now = this.time.now
+    if (['stock', 'take', 'buy'].includes(type)) this.decor.fridgeAt = now
+    if (
+      (served || ['buy', 'stock', 'take', 'trip', 'build', 'event', 'district'].includes(type)) &&
+      player
+    ) {
+      player.carryUntil = now + 980
+      if (served) {
+        player.sprite.flipX = player.sprite.x > desk.x
+        this.registerUntil = now + 920
+        const npc = this.actors.get(10)
+        if (npc) {
+          npc.carryUntil = now + 1220
+          npc.restUntil = now + 580
+        }
+      }
+    }
+    if (type === 'cat') {
+      this.catFollow = now + 10400
+      this.catAt = 0
+    }
   }
   remove(id: number) {
     const a = this.actors.get(id)
@@ -123,7 +148,16 @@ export class Shop extends Phaser.Scene {
     this.lock = lock
     if (lock) this.keys.clear()
     this.me = me
+    const freshShop = s?.seed !== this.state?.seed
     this.state = s
+    if (freshShop) {
+      for (const id of this.actors.keys()) this.remove(id)
+      this.seedKey = ''
+      this.route = []
+      this.catAt = this.time.now + 3400
+      this.catPose = 4
+      this.catFollow = 0
+    }
     if (page !== 'shop' && this.page === 'shop') {
       for (const object of this.children.list.slice()) {
         if (object.name === 'payout') {
@@ -133,46 +167,19 @@ export class Shop extends Phaser.Scene {
       }
     }
     this.page = page
-    this.bg.setTexture(page).setDisplaySize(1600, 900)
     const visible = page === 'shop' && !!s
-    if (!s) {
-      for (const id of this.actors.keys()) this.remove(id)
-      this.seedKey = this.dayKey = ''
-      this.route = []
-    }
-    if (this.dayKey !== (s ? JSON.stringify([s.levels, s.slots]) : '')) {
-      this.dayKey = s ? JSON.stringify([s.levels, s.slots]) : ''
-      this.props.forEach((o) => o.destroy())
-      this.props = []
-      s?.levels.forEach((n, i) => {
-        if (n) {
-          const [x, y] = slots[s.slots[i]]
-          this.props.push(
-            this.add
-              .image(x, y, 'b' + i + n)
-              .setOrigin(0.5, 1)
-              .setScale(3.35)
-              .setDepth(y - 4),
-          )
-        }
-      })
-    }
-    this.props.forEach((o) => o.setVisible(visible))
-    this.tint.setAlpha(
-      visible ? Math.min(0.29, (s!.step / s!.total) ** 2 * 0.23 + Number(sky(s!) === 5) * 0.08) : 0,
-    )
+    const backdrop = visible ? room(s!) : page
+    if (this.bg.texture.key !== backdrop) this.bg.setTexture(backdrop).setDisplaySize(1600, 900)
+    this.decor.display(s, visible)
     if (s) {
       s.hired.forEach((yes, i) => {
         if (yes && !this.actors.has(i + 21)) {
-          const a = this.actor(i + 21, 'p' + [5, 4, 3][i], {
-            x: [585, 615, 1163][i],
-            y: [422, 613, 486][i],
-          })
+          const a = this.actor(21 + i, staff[i], { x: [546, 687, 1147][i], y: [472, 595, 480][i] })
           a.sprite.flipX = i === 2
         }
         if (!yes) this.remove(i + 21)
       })
-      if (!this.actors.has(11)) this.actor(11, 'cat', { x: 554, y: 620 })
+      if (!this.actors.has(11)) this.actor(11, -1, { x: 721, y: 626 })
       const key = [s.seed, s.day, s.step].join('/')
       if (this.seedKey !== key) {
         this.seedKey = key
@@ -185,31 +192,31 @@ export class Shop extends Phaser.Scene {
         }
         this.route = []
         if (s.step < s.total) {
-          const a = this.actor(10, 'p' + (1 + (offer(s).who % 7)), door)
+          const a = this.actor(10, customer(offer(s).who), door)
           a.goal = shelves
           this.route = [desk]
         }
       }
       for (let id = 0; id < 4; id++) if (!peers.some((p) => p.id === id)) this.remove(id)
       for (const p of peers) {
-        const a = this.actors.get(p.id) ?? this.actor(p.id, 'p' + p.id, p)
+        const a = this.actors.get(p.id) ?? this.actor(p.id, shopkeepers[p.id], p)
         if (p.id !== me) a.goal = p
         if (!a.label)
           a.label = this.add
             .text(0, 0, '', {
-              font: 'bold 21px "Microsoft YaHei", sans-serif',
+              font: 'bold 19px "Microsoft YaHei", sans-serif',
               color: p.id === me ? '#ffe89d' : '#b2ffed',
-              backgroundColor: '#1b2032cc',
+              backgroundColor: '#321b1ad9',
               padding: { x: 8, y: 3 },
             })
             .setOrigin(0.5, 1)
-        a.label.setText(p.name)
+        a.label.setText(peers.length > 1 ? p.name : '')
       }
     }
     this.actors.forEach((a) => {
       a.sprite.setVisible(visible)
       a.base.setVisible(visible)
-      a.label?.setVisible(visible)
+      a.label?.setVisible(visible && peers.length > 1)
     })
   }
   payment(n: number) {
@@ -221,7 +228,8 @@ export class Shop extends Phaser.Scene {
         stroke: '#492634',
         strokeThickness: 7,
       })
-      .setName('payout').setDepth(1100)
+      .setName('payout')
+      .setDepth(1100)
     this.tweens.add({
       targets: label,
       y: 404,
@@ -235,7 +243,8 @@ export class Shop extends Phaser.Scene {
       const coin = this.add
         .ellipse(1135 + i * 9, 535, 14, 17, 0xffcc46)
         .setStrokeStyle(3, 0xb05928)
-        .setName('payout').setDepth(1101)
+        .setName('payout')
+        .setDepth(1101)
       this.tweens.add({
         targets: coin,
         y: 430 + 14 * i,
@@ -255,6 +264,14 @@ export class Shop extends Phaser.Scene {
       s = this.state
     const inShop = this.page === 'shop' && s
     if (inShop) {
+      this.decor.tick(t, s!, fx)
+      if (t < this.registerUntil) {
+        fx.fillStyle(0xffe781, 1).fillRect(1201, 494, 23, 9)
+        const h = Math.round(21 * Math.sin(((this.registerUntil - t) * Math.PI) / 920))
+        fx.fillStyle(0xffefbe, 1).fillRect(1186, 514 - h, 15, h)
+        fx.lineStyle(1, 0x703e29, 0.9)
+        for (let i = 3; i < h; i += 4) fx.lineBetween(1189, 514 - i, 1198, 514 - i)
+      }
       const w = this.actors.get(this.me)
       if (w && !this.lock) {
         const k = (dir: string, c: string) =>
@@ -272,37 +289,83 @@ export class Shop extends Phaser.Scene {
       }
       const cat = this.actors.get(11)!
       if (t > this.catAt) {
-        this.catAt = t + 5400
-        cat.goal = floor(450 + Math.random() * 460, 550 + Math.random() * 137)
+        if (t < this.catFollow && w) {
+          cat.goal = floor(w.sprite.x + (w.sprite.x > 820 ? -75 : 75), w.sprite.y + 40)
+          this.catAt = t + 580
+          this.catPose = 5
+        } else {
+          this.catPose = [4, 5, 6, 7, 4, 5][Math.floor(Math.random() * 6)]
+          this.catAt = t + (this.catPose === 6 ? 2500 : 5800)
+          if (this.catPose !== 6) cat.goal = floor(655 + Math.random() * 305, 566 + Math.random() * 85)
+        }
       }
       for (const [id, a] of this.actors) {
         const im = a.sprite,
           dx = a.goal.x - im.x,
           dy = a.goal.y - im.y,
           len = Math.hypot(dx, dy)
-        const travel = Math.min(len, ((id === 11 ? 130 : id === 10 ? 382 : 455) * Math.min(dt, 50)) / 1000)
-        const moving = len > 1
+        const isCat = id === 11,
+          holding = t < a.carryUntil
+        const moving = len > 1 && t >= a.restUntil
+        const travel = moving
+          ? Math.min(len, ((isCat ? 135 : id === 10 ? 390 : 428) * Math.min(dt, 50)) / 1000)
+          : 0
         if (moving) {
           im.x += (dx / len) * travel
           im.y += (dy / len) * travel
           if (Math.abs(dx) > 1) im.flipX = dx < 0
-          if (id !== 11) a.face = dy < -5
-        } else {
+          a.face = dy < -5
+        } else if (t >= a.restUntil) {
           a.face = false
-          if (id === 10 && this.route.length) a.goal = this.route.shift()!
-          else if (id === 12) {
+          if (id === 10 && this.route.length) {
+            a.goal = this.route.shift()!
+            a.restUntil = t + 360
+            im.flipX = true
+          } else if (id === 12) {
             this.remove(12)
             continue
           }
-          if (id === 10) im.flipX = false
+          if (id === 10) im.flipX = true
         }
-        im.setTexture(a.look + Number(a.face) + (moving ? 1 + (Math.floor(t / 126) % 2) : 0)).setDepth(im.y)
-        im.setOrigin(0.5, 0.957 + (!moving ? Math.sin(t / 365 + id) * 0.009 : 0))
-        a.base.setPosition(im.x, im.y - 5).setDepth(im.y - 1)
-        a.label?.setPosition(im.x, im.y - 128).setDepth(980)
+        let frame = 0
+        if (isCat) {
+          frame = moving ? (Math.floor(t / 115) % 4) + (a.face ? 8 : 0) : this.catPose
+        } else {
+          const stocking = id === 21 && Math.sin(t / 1800) > 0.55
+          const gait = Math.floor(t / 114) % 4
+          frame =
+            (a.look % 3) * 6 +
+            (holding || stocking ? 5 : moving ? (a.face ? 3 + (gait % 2) : [0, 1, 0, 2][gait]) : 0)
+        }
+        const name = 'f' + frame
+        if (im.frame.name !== name) im.setFrame(name)
+        const size = isCat ? 0.31 : (id < 4 ? 170 : id >= 21 ? 147 : 157) / im.frame.height
+        // Anchor each stance at the boot soles. Shift the balancing point for a carried parcel.
+        const reach = holding && !isCat ? (im.flipX ? 0.6 : 0.4) : 0.5
+        const rise = moving ? Math.abs(Math.sin((t * Math.PI) / 228)) * 3 : Math.sin(t / 450 + id) * 1
+        im.setScale(size)
+          .setDepth(im.y)
+          .setOrigin(reach, 1 + (rise - 2) / im.displayHeight)
+        a.base
+          .setPosition(im.x, im.y - 6)
+          .setDepth(im.y - 1)
+          .setAlpha(0.84)
+        a.label?.setPosition(im.x, im.y - 174).setDepth(980)
         if (id === this.me) {
-          fx.lineStyle(3, 0xffea91, 0.92)
-          fx.strokeEllipse(im.x, im.y - 4, 87, 24)
+          if (!a.label?.visible) {
+            fx.lineStyle(3, 0xffea91, 0.92)
+            fx.beginPath()
+            fx.moveTo(im.x - 10, im.y - 192 + Math.sin(t / 300) * 3)
+            fx.lineTo(im.x + 10, im.y - 192 + Math.sin(t / 300) * 3)
+            fx.lineTo(im.x, im.y - 181 + Math.sin(t / 300) * 3)
+            fx.closePath()
+            fx.fillStyle(0xffd070, 1)
+            fx.fillPath()
+            fx.lineStyle(2, 0x522617, 1)
+            fx.strokePath()
+          }
+          fx.lineStyle(2, 0xffdf9e, 0.87)
+
           if (this.cursor && t - this.lastTap < 640)
             fx.strokeEllipse(this.cursor.x, this.cursor.y, 28 + (t - this.lastTap) / 14, 16)
         }
@@ -310,14 +373,14 @@ export class Shop extends Phaser.Scene {
           const mark = document.querySelector<HTMLElement>('.mark.sale')
           if (mark) {
             const px = im.x / 16 + '%',
-              py = (im.y - 132) / 9 + '%'
+              py = (im.y - 165) / 9 + '%'
             if (mark.style.left !== px) mark.style.left = px
             if (mark.style.top !== py) mark.style.top = py
           }
         }
         if (id === 11 && s!.cat) {
           fx.fillStyle(0xef5338, 1)
-          const y = im.y - 57 + Math.sin(t / 300) * 4
+          const y = im.y - im.displayHeight - 13 + Math.sin(t / 300) * 4
           fx.fillRect(im.x - 6, y, 5, 5)
           fx.fillRect(im.x + 1, y, 5, 5)
           fx.fillRect(im.x - 4, y + 4, 8, 4)
@@ -350,7 +413,8 @@ export function startEngine(shop: Shop) {
     height: 900,
     parent: 'scene',
     scene: shop,
-    pixelArt: true,
+    pixelArt: false,
+    roundPixels: true,
     backgroundColor: '#121928',
     audio: { noAudio: true },
     banner: false,

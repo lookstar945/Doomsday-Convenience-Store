@@ -1,15 +1,15 @@
 import './style.css'
+import './storefront.css'
+import { art, installArt, rank, rankNames } from './art'
 import { Shop, startEngine, spawn } from './world'
 import { fresh, apply, offer, need, count, type State, type Action } from './rules'
 import { type View, modal, marks, hud, title, mapView, btn } from './ui'
 import { enable, play, mute } from './sound'
 
+installArt()
 const el = (id: string) => document.getElementById(id)!
 const scene = new Shop()
-el('game').style.setProperty(
-  '--street',
-  'url("' + ((window as any).SHOP_ART?.title || new URL('./title.png', document.baseURI).href) + '")',
-)
+el('game').style.setProperty('--street', 'url("' + art('title') + '")')
 const store = (key: string) => {
   try {
     return localStorage.getItem('dhs1:' + key) || ''
@@ -91,6 +91,7 @@ function render() {
         ? `<div class="maphead panel">选择位置 · 点击已有设施可交换${btn('close', '取消', 'close')}</div>`
         : hud(v)
   el('marks').innerHTML = s && !map && s.mode === 'open' ? marks(v) : ''
+  el('panels').dataset.screen = v.modal
   el('panels').innerHTML = modal(v)
   const content = el('panels').querySelector('.content')
   if (content) {
@@ -122,7 +123,7 @@ const operate = (type: string, i?: number, j?: number) => {
   if (!next) return notify('物资或条件不足')
   changed(next, type, true)
 }
-function changed(next: State, type: string, mine: boolean) {
+function changed(next: State, type: string, mine: boolean, by = v.id) {
   el('toast').classList.remove('show')
   const before = v.s
   v.s = next
@@ -140,9 +141,16 @@ function changed(next: State, type: string, mine: boolean) {
     v.placing = -1
   }
   play(type)
+  if (before)
+    scene.gesture(
+      type,
+      by,
+      (type === 'deal' && next.shelf.some((n, i) => n < before.shelf[i])) || next.sales > before.sales,
+    )
   if (before && type === 'deal' && next.cash > before.cash) scene.payment(next.cash - before.cash)
   render()
-  if (next.mode === 'open' && v.modal !== 'report') notify(next.log[0])
+  if (before && rank(next) > rank(before)) notify('店铺焕新 · ' + rankNames[rank(next) - 1])
+  else if (next.mode === 'open' && v.modal !== 'report') notify(next.log[0])
 }
 function single(s: State) {
   v.s = s
@@ -241,7 +249,7 @@ function connect(code: string, again = false) {
     }
     if (m.state) {
       if (m.by === v.id) pending = false
-      changed(m.state, m.action, m.by === v.id)
+      changed(m.state, m.action, m.by === v.id, m.by)
     }
   }
   socket.onclose = () => {
@@ -368,7 +376,7 @@ function act(cmd: string) {
     const s = v.s,
       o = offer(s)
     if (s.step >= s.total) return
-    scene.go(931, 621)
+    scene.go(904, 559)
     if (s.shelf[o.item] < o.qty) {
       if (s.bag[o.item]) operate('stock', o.item)
       else open('deal')
@@ -376,8 +384,11 @@ function act(cmd: string) {
     else operate('deal', 0, s.step)
     return
   }
-  if (type === 'stock') scene.go(495, 464)
-  if (type === 'deal') scene.go(929, 625)
+  if (type === 'stock') {
+    scene.go(673, 474)
+    scene.decor.fridgeAt = scene.time.now
+  }
+  if (type === 'deal') scene.go(904, 559)
   if (type === 'build') scene.go(1110, 468)
   open(type)
 }

@@ -1,12 +1,15 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
 const html = readFileSync('dist/index.html', 'utf8')
 const js = readFileSync('dist/' + html.match(/src="([^"]+\.js)"/)[1], 'utf8')
 const css = readFileSync('dist/' + html.match(/href="([^"]+\.css)"/)[1], 'utf8')
 const art = Object.fromEntries(
-  ['title', 'shop', 'town'].map((name) => [
-    name,
-    'data:image/png;base64,' + readFileSync('public/' + name + '.png').toString('base64'),
-  ]),
+  readdirSync('public')
+    .filter((n) => n.endsWith('.png'))
+    .map((n) => n.slice(0, -4))
+    .map((name) => [
+      name,
+      'data:image/png;base64,' + readFileSync('public/' + name + '.png').toString('base64'),
+    ]),
 )
 const license = readFileSync('THIRD_PARTY_NOTICES.md', 'utf8')
 const page = html
