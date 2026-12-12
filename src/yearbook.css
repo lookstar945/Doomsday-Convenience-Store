@@ -1,0 +1,606 @@
+#game.release .title-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.72em;
+}
+#game.release .yb-key {
+  font-size: 0.97em;
+  padding: 0.34em 0.76em;
+  min-height: 2.72em;
+  gap: 0.45em;
+  line-height: 1;
+}
+#game.release .yb-key .ico.tile {
+  width: 2.02em;
+  height: 2.02em;
+}
+.yb-coach {
+  position: absolute;
+  right: 2vw;
+  bottom: max(22.5vh, 147px);
+  display: flex;
+  align-items: center;
+  max-width: 23em;
+  pointer-events: auto;
+  background: #2d1916f5;
+  border: 1px solid #f1bf61;
+  padding: 0.32em 0.55em 0.32em 0.25em;
+  box-shadow:
+    0 0 0 3px #2e1819,
+    0 5px 14px #10061780;
+  border-radius: 8px;
+  gap: 0.45em;
+}
+#game button.yb-task {
+  box-shadow: none;
+  background: none;
+  border: none;
+  font-size: 1em;
+  padding: 0.37em;
+  gap: 0.6em;
+  text-align: left;
+}
+#game button.yb-task .ico.tile {
+  width: 2.98em;
+  height: 2.98em;
+}
+.yb-task span {
+  display: block;
+}
+.yb-task b {
+  color: #ffda7c;
+  font-size: 1.04em;
+}
+.yb-task small {
+  font-size: 0.85em;
+  color: #fff0c9;
+  display: block;
+  line-height: 1.5;
+}
+.yb-coach button.square {
+  font-size: 0.68em;
+}
+.yb-scene {
+  display: flex;
+  align-items: center;
+  min-height: 13em;
+  border: 2px solid #784327;
+  padding: 1.3em 1.55em;
+  gap: 1em;
+  background-size: cover;
+  background-position: center 17%;
+  border-radius: 8px;
+  box-shadow:
+    inset 0 0 0 2px #ffde885c,
+    0 2px #fff3ce;
+  color: #fff6d6;
+  text-shadow:
+    0 2px 4px #110b14,
+    0 1px 2px #020106;
+}
+.yb-scene b {
+  color: #ffd175;
+  letter-spacing: 0.07em;
+}
+.yb-scene > div {
+  max-width: 31em;
+}
+.yb-scene span {
+  line-height: 1.7;
+  font-weight: 600;
+}
+.yb-scene h3 {
+  font-size: 1.95em;
+  margin: 0.18em 0 0.32em;
+  color: #fff4cb;
+  line-height: 1.25;
+  letter-spacing: 0.06em;
+}
+.yb-scene > .portrait.tile {
+  width: 9em;
+  height: 10em;
+  flex: none;
+  filter: drop-shadow(0 3px 2px #14052270);
+}
+.yb-pair,
+.yb-medals,
+.yb-projects,
+.yb-trinkets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.92em;
+  margin: 1em 0.2em;
+}
+.yb-pair button,
+.yb-trinkets button {
+  padding: 0.92em 0.83em;
+  justify-content: flex-start;
+  text-align: left;
+  line-height: 1.52;
+}
+.yb-pair button span,
+.yb-trinkets button span {
+  display: block;
+}
+.yb-trinkets button small,
+.yb-pair button small {
+  font-size: 0.88em;
+  display: block;
+  color: #fff3c8;
+  line-height: 1.55;
+  font-weight: 500;
+}
+#game .yearbook .yb-pair button.gold small {
+  color: #582b15;
+  text-shadow: none;
+  font-weight: 600;
+}
+#game .yearbook .yb-flash button.gold small {
+  color: #562818;
+}
+.yb-pair span {
+  font-size: 1.03em;
+}
+.yb-pair button .ico.tile {
+  width: 3.25em;
+  height: 3.25em;
+}
+.yb-seals,
+.yb-flash,
+.yb-progress,
+.yb-item,
+.yb-service,
+.yb-tale,
+.yb-medals > div,
+.yb-schedule {
+  background: linear-gradient(120deg, #fff9e0, #ffedc9);
+  border: 1px solid #ad693f;
+  box-shadow:
+    inset 0 0 0 2px #fffaeb,
+    inset 0 0 0 4px #eec789,
+    0 2px #aa713756;
+  border-radius: 7px;
+  padding: 0.91em 1.12em;
+}
+.yb-seals,
+.yb-seals span,
+.yb-flash > b,
+.yb-progress,
+.yb-line,
+.yb-item,
+.yb-medals > div,
+.yb-schedule,
+.yb-place b {
+  display: flex;
+  align-items: center;
+  gap: 0.68em;
+  justify-content: space-between;
+}
+.yb-seals,
+.yb-progress,
+.yb-schedule {
+  margin-top: 1em;
+}
+.yb-seals {
+  flex-wrap: wrap;
+  gap: 0.37em;
+  font-weight: bold;
+}
+.yb-seals span {
+  gap: 0.35em;
+}
+.yearbook .dim .ico.tile,
+.yearbook .dim .ico {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+.yearbook .dim b,
+.yearbook .dim {
+  color: #7e5a45;
+}
+.yb-seals strong,
+.yb-line b,
+.yb-progress b,
+.yb-service strong,
+.yb-medals b {
+  color: #215a4e;
+}
+.yb-seals .ico.tile,
+.yb-place .ico.tile {
+  width: 2em;
+  height: 2em;
+}
+.yb-flash {
+  background: #ffe7ac;
+  margin-bottom: 0.94em;
+}
+.yb-flash > b {
+  justify-content: flex-start;
+  color: #912b26;
+  font-size: 1.12em;
+}
+.yb-flash .yb-pair {
+  margin: 0.56em 0.07em 0.1em;
+}
+.yb-flash .yb-pair button {
+  padding: 0.46em;
+  justify-content: center;
+  text-align: center;
+}
+.yb-progress > div {
+  flex: 1;
+}
+.yb-progress button {
+  flex: none;
+}
+.yb-meter {
+  display: block;
+  margin: 0.54em 0;
+  background: #69442a;
+  height: 0.68em;
+  box-shadow: 0 1px 0 #fffae8;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.yb-meter i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#62c9a2, #1c735d);
+  border-radius: 6px;
+}
+.yb-line {
+  margin: 1.04em 0.19em 0.63em;
+  font-weight: bold;
+}
+.yb-line b {
+  font-size: 1.08em;
+}
+.yb-trinkets {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.8em;
+}
+.yb-trinkets button {
+  padding: 0.69em 0.42em;
+  gap: 0.4em;
+  justify-content: center;
+}
+.yb-trinkets button .ico.tile {
+  width: 2.7em;
+  height: 2.7em;
+}
+#game .yb-trinkets button:disabled,
+#game .yb-service button:disabled {
+  opacity: 0.72;
+}
+.yb-medals {
+  gap: 0.61em;
+}
+.yb-medals > div,
+.yb-item {
+  justify-content: flex-start;
+  gap: 0.87em;
+  padding: 0.82em 0.94em;
+}
+.yb-medals .ico.tile,
+.yb-item .ico.tile {
+  width: 2.93em;
+  height: 2.93em;
+}
+.yb-medals .won {
+  background: linear-gradient(120deg, #f9ffe9, #e5efbd);
+  border-color: #70874b;
+}
+.yb-medals small,
+.yb-service small,
+.yb-item small,
+.yb-flash small,
+.yb-progress small {
+  display: block;
+  color: #68442a;
+  font-size: 0.91em;
+  margin-top: 0.17em;
+  line-height: 1.45;
+}
+.yb-tale,
+.yb-item {
+  margin: 0.6em 0;
+}
+.yb-tale summary {
+  cursor: pointer;
+  font-weight: bold;
+  color: #873920;
+}
+.yb-tale .yb-item {
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  padding: 0.48em 0.24em;
+  margin: 0.35em 0 0;
+}
+
+.yb-projects {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.72em;
+}
+.yb-service {
+  overflow: hidden;
+  padding: 0;
+}
+.yb-place {
+  height: 7.5em;
+  background-size: 300% auto;
+  display: flex;
+  align-items: end;
+}
+.yb-place b {
+  background: linear-gradient(transparent, #210c0cec);
+  padding: 1.2em 0 0.6em;
+  color: #fff4c9;
+  width: 100%;
+  justify-content: center;
+  text-shadow: 0 2px 2px #140510;
+}
+.yb-service section {
+  padding: 0.67em 1em 0.25em;
+}
+.yb-service > div:last-child {
+  padding: 0.54em 0.88em 1em;
+  display: grid;
+  gap: 0.63em;
+}
+.yb-service button {
+  padding: 0.53em 0.32em;
+  font-size: 0.94em;
+}
+.yb-schedule button {
+  font-size: 0.94em;
+  flex: 1;
+  padding: 0.57em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #game .yb-glow {
+    animation: yb-signal 1.65s ease-in-out infinite alternate;
+  }
+  @keyframes yb-signal {
+    to {
+      box-shadow:
+        0 0 0 2px #fff1b8,
+        0 0 1.2em #ffaa4b;
+    }
+  }
+  .yb-coach,
+  .yb-scene {
+    animation: yb-open 0.26s ease-out;
+  }
+  @keyframes yb-open {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  .yb-meter i {
+    animation: yb-fill 0.48s ease-out;
+    transform-origin: left center;
+  }
+  @keyframes yb-fill {
+    from {
+      transform: scaleX(0.4);
+    }
+  }
+}
+@media (max-width: 900px) {
+  #game.release .yb-key {
+    min-height: 2.48em;
+    padding: 0.38em 0.52em;
+  }
+  .yb-coach {
+    font-size: 0.9em;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .yb-coach {
+    top: 29%;
+    bottom: auto;
+    max-width: 15em;
+    font-size: 0.86em;
+  }
+  .yb-task small,
+  #game button.yb-task .ico.tile {
+    display: none;
+  }
+  .yb-scene {
+    min-height: 8em;
+    padding: 0.76em 1em;
+    font-size: 0.93em;
+  }
+  .yb-scene > .portrait.tile {
+    width: 6em;
+    height: 7em;
+  }
+  .yb-scene h3 {
+    font-size: 1.48em;
+  }
+  .yb-place {
+    height: 5em;
+  }
+  .yb-pair,
+  .yb-medals,
+  .yb-projects,
+  .yb-trinkets {
+    margin: 0.65em 0.18em;
+    gap: 0.68em;
+  }
+  .yb-pair button {
+    padding: 0.39em 0.67em;
+  }
+  .yb-seals {
+    padding: 0.44em 0.8em;
+  }
+  .yb-pair button .ico.tile {
+    width: 2.1em;
+    height: 2.1em;
+  }
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  #game.release .title-tools {
+    gap: 0.47em;
+  }
+  #game.release .yb-key {
+    min-height: 2.6em;
+    font-size: 0.92em;
+    gap: 0.34em;
+  }
+  #game.release .yb-key .ico.tile {
+    width: 1.64em;
+    height: 1.64em;
+  }
+  #game.release header .tools {
+    gap: 0.48em;
+  }
+  .yb-coach {
+    top: auto;
+    bottom: clamp(200px, 28.5dvh, 270px);
+    left: 4%;
+    right: auto;
+    max-width: 70%;
+    padding: 0.16em 0.39em 0.16em 0.2em;
+  }
+  .yb-task small {
+    display: none;
+  }
+  .yb-task span {
+    font-size: 0.96em;
+  }
+  #game button.yb-task .ico.tile {
+    width: 2em;
+    height: 2em;
+  }
+  .yb-scene {
+    padding: 0.78em 0.94em;
+    gap: 0.55em;
+    min-height: 10em;
+  }
+  .yb-scene > div {
+    font-size: 0.95em;
+  }
+  .yb-scene h3 {
+    font-size: 1.54em;
+  }
+  .yb-scene span {
+    line-height: 1.46;
+  }
+  .yb-scene > .portrait.tile {
+    width: 5em;
+    height: 7em;
+  }
+  .yb-pair,
+  .yb-medals,
+  .yb-trinkets {
+    gap: 0.67em;
+    margin: 0.77em 0.08em;
+  }
+  .yb-pair button {
+    flex-direction: column;
+    gap: 0.25em;
+    font-size: 0.91em;
+    text-align: center;
+    padding: 0.65em 0.35em;
+  }
+  .yb-pair button .ico.tile {
+    height: 2.52em;
+    width: 2.52em;
+  }
+  .yb-seals,
+  .yb-flash,
+  .yb-item,
+  .yb-tale,
+  .yb-medals > div,
+  .yb-schedule,
+  .yb-progress {
+    padding: 0.83em;
+  }
+  .yb-seals strong {
+    width: 100%;
+  }
+  .yb-seals span {
+    font-size: 0.94em;
+    gap: 0.24em;
+  }
+  .yb-seals .ico.tile {
+    width: 1.48em;
+    height: 1.48em;
+  }
+  .yb-trinkets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .yb-medals {
+    grid-template-columns: 1fr;
+  }
+  .yb-line {
+    font-size: 0.92em;
+    gap: 0.4em;
+  }
+  .yb-service {
+    display: grid;
+    grid-template-columns: 1fr 1.56fr;
+    align-items: center;
+  }
+  .yb-projects {
+    grid-template-columns: 1fr;
+    margin: 0.63em 0.06em;
+  }
+  .yb-service > div:last-child {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0.64em 0.7em 0.8em;
+  }
+  .yb-service section {
+    font-size: 0.93em;
+    padding: 0.72em 0.63em 0.25em;
+  }
+  .yb-place {
+    min-height: 7em;
+    height: 100%;
+    background-size: 300% auto;
+  }
+  .yb-place b {
+    font-size: 0.88em;
+    gap: 0.22em;
+  }
+  .yb-schedule {
+    gap: 0.4em;
+    flex-wrap: wrap;
+  }
+  .yb-schedule button {
+    font-size: 0.9em;
+    padding: 0.56em 0.35em;
+  }
+  .yb-schedule b {
+    width: 100%;
+  }
+  .yb-progress button {
+    padding: 0.65em 0.43em;
+  }
+  .yb-progress button .ico.tile {
+    display: none;
+  }
+}
+@media (max-width: 740px) and (orientation: portrait) and (min-aspect-ratio: 52/100) {
+  .yb-coach {
+    top: auto;
+    bottom: clamp(198px, 28.5dvh, 251px);
+    left: auto;
+    right: 3%;
+    max-width: 50%;
+  }
+  #game button.yb-task .ico.tile {
+    display: none;
+  }
+  #game.release header .yb-key .ico.tile {
+    display: none;
+  }
+  #game.release header .yb-key {
+    height: 2.7em;
+    min-width: 3.4em;
+  }
+}

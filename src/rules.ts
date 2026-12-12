@@ -18,6 +18,7 @@ import * as W from './workshop.ts'
 import * as V from './voyage.ts'
 import * as G from './guild.ts'
 import * as F from './carnival.ts'
+import * as Y from './year.ts'
 import * as S from './seasons.ts'
 import { drawIndex, extraLetters } from './letters.ts'
 export const goods = [
@@ -183,6 +184,7 @@ export type State = {
   voyage?: V.Voyage
   guild?: G.Guild
   carnival?: F.Carnival
+  year?: Y.Year
   version: 1
   street?: Street
   rev: number
@@ -411,7 +413,7 @@ export const trip = (s: State, i: number) => {
   const special = featured(s)
   return {
     item,
-    amount,
+    amount: Y.crowded(s, item) ? 1 : amount,
     risk,
     bonusGoods: special?.place === i ? special : undefined,
     cash: i === 0 ? (s.district ? 13 : 5) + 6 * perk(s, 25) + 3 * Number(chapter.isDone(s, 'mail')) : 0,
@@ -527,6 +529,7 @@ function morning(s: State) {
   V.morning(s, goods)
   G.morning(s)
   F.morning(s)
+  Y.morning(s)
   s.total =
     4 +
     s.levels[3] +
@@ -564,6 +567,7 @@ function night(s: State, now: number) {
     return
   }
   s.report += G.closeDay(s, goods)
+  s.report += Y.closeDay(s)
   s.record = s.day
   if (!s.endless && s.day === 100) {
     s.mode = s.rail?.daily && !X.met(s) ? 'lost' : 'won'
@@ -595,6 +599,16 @@ export function apply(prev: State, a: Action, actor = 0, now = Date.now(), playe
   } else if (s.mode !== 'open') return null
   else
     switch (a.type) {
+      case 'contribute':
+      case 'dispatchAid':
+      case 'chapterPath':
+      case 'findRare':
+      case 'publish': {
+        const note = Y.act(s, a, actor, need(s), fees(s))
+        if (!note) return null
+        msg = note
+        break
+      }
       case 'mix':
       case 'visitCart':
       case 'openFete':
@@ -967,6 +981,10 @@ export function apply(prev: State, a: Action, actor = 0, now = Date.now(), playe
         return null
     }
   if (a.type !== 'night') msg += F.after(s, a, prev) + F.rescue(s)
+  if (s.year) {
+    msg += Y.advance(s, a, prev)
+    Y.award(s)
+  }
   L.award(s)
   // A full round can contain over 90 individual inputs. Keep its opening and receipt in the shop log.
   if (a.type !== 'mix' || !s.carnival?.rush) {

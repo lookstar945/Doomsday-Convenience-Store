@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import { rank } from './art'
 import { active } from './carnival'
 import { scheduled } from './rush'
+import { awards, tier } from './year'
 import { sky, type State } from './rules'
 
 import { affected, fittings, furniture } from './lanes'
@@ -12,6 +13,7 @@ export const slots = fittings
 type Piece = Phaser.GameObjects.Image
 export class Decor {
   private detail: Phaser.GameObjects.Graphics
+  charm = 0
   fridgeAt = -5000
   pieces: Piece[] = []
   lamps: Piece[] = []
@@ -108,6 +110,28 @@ export class Decor {
       this.light(x, y, diameter, diameter)
     this.light(796, 446, 645, 338, 'light', 0.12)
     this.light(605, 624, 275, 102, 'amber', 0.12)
+    if (s.year) {
+      const key = awards[this.charm][1].slice(3)
+      const token = this.scene.add
+        .image(1120, 204, 'pins', 'f' + key)
+        .setName('yearbook')
+        .setDepth(230)
+      token.setScale(61 / token.frame.height)
+      this.pieces.push(token)
+      this.light(1120, 204, 115, 115, 'amber', 0.29)
+      s.year.supply.forEach((n, i) => {
+        if (!tier(n)) return
+        const x = 1182 + i * 56,
+          y = 224 + i * 18
+        const piece = this.scene.add
+          .image(x, y, 'pins', 'f' + [2, 6, 5][i])
+          .setName('yearbook:1')
+          .setDepth(230)
+        piece.setScale((30 + tier(n) * 7) / piece.frame.height)
+        this.pieces.push(piece)
+        this.light(x, y, 82, 82, 'amber', 0.14 * tier(n))
+      })
+    }
     if (festivalDay(s)) {
       for (const [x, y, h] of [
         [540, 187, 56],
@@ -217,6 +241,8 @@ export class Decor {
       [
         rank(s),
         festivalDay(s),
+        this.charm,
+        s.year?.supply.map(tier).join(),
         ...s.levels,
         ...s.slots,
         ...s.bag,

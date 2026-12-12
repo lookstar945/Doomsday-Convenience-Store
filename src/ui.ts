@@ -11,7 +11,9 @@ import * as Atlas from './atlas'
 import * as Fair from './fair'
 import * as Festival from './festival'
 import * as F from './carnival'
-import { carnivalMode } from './art'
+import { carnivalMode, releaseMode } from './art'
+import * as Y from './year'
+import * as Book from './yearbook'
 import { premium } from './workshop'
 import { box, btn, icon, square } from './controls'
 export { btn, icon } from './controls'
@@ -37,6 +39,9 @@ import {
   customer,
 } from './art'
 export type View = {
+  archive: Y.Archive
+  training: boolean
+  charm: number
   s?: R.State
   modal: string
   fromGuild?: boolean
@@ -83,17 +88,17 @@ const isHost = (v: View) => !v.code || v.id === 0
 
 const weatherIcon = (s: R.State) => ['sun', 'rain', 'sun', 'wind', 'snow', 'rain', 'wind', 'snow'][R.sky(s)]
 export function title(v: View) {
-  return `<div class="shade"></div><div class="title-tools">${tools()}</div>
- <main id="title"><div class="eyebrow"><i></i>${carnivalMode ? '灯 火 街　·　灯 火 狂 欢 节' : guildMode ? '灯 火 街　·　长 街 商 会' : voyageMode ? '灯 火 街　·　四 季 远 行' : workshopMode ? '灯 火 街　·　灯 火 工 坊' : expressMode ? '灯 火 街　·　雪 夜 专 列' : '灯 火 街 生 存 手 记'}<i></i></div>
- <h1>末日<em>小卖部</em></h1><p>${carnivalMode ? '今晚开摊，给整条街添一盏灯。' : guildMode ? '三条街，五个夜晚，谁家最热闹？' : voyageMode ? '渡过桃溪，去山顶听一封信。' : workshopMode ? '灶上留一碗汤，街上多一盏灯。' : expressMode ? '留一盏灯，等最后一班车。' : '世界已经停摆，我的小店依然营业。'}</p>
+  return `<div class="shade"></div><div class="title-tools">${releaseMode ? Book.badge(v) : ''}${tools()}</div>
+ <main id="title"><div class="eyebrow"><i></i>${releaseMode ? '灯 火 街　·　万 家 灯 火' : carnivalMode ? '灯 火 街　·　灯 火 狂 欢 节' : guildMode ? '灯 火 街　·　长 街 商 会' : voyageMode ? '灯 火 街　·　四 季 远 行' : workshopMode ? '灯 火 街　·　灯 火 工 坊' : expressMode ? '灯 火 街　·　雪 夜 专 列' : '灯 火 街 生 存 手 记'}<i></i></div>
+ <h1>末日<em>小卖部</em></h1><p>${releaseMode ? '从一间小店，到一条不熄灯的街。' : carnivalMode ? '今晚开摊，给整条街添一盏灯。' : guildMode ? '三条街，五个夜晚，谁家最热闹？' : voyageMode ? '渡过桃溪，去山顶听一封信。' : workshopMode ? '灶上留一碗汤，街上多一盏灯。' : expressMode ? '留一盏灯，等最后一班车。' : '世界已经停摆，我的小店依然营业。'}</p>
  <div class="menu">
  ${v.saved ? btn('continue', `继续营业 <small>第 ${v.saved.day} 天</small>`, 'play', 'gold') : ''}
  ${btn(v.saved ? 'confirmNew' : 'new', v.saved ? '新开一家店' : '开始营业', v.saved ? 'plus' : 'play', v.saved ? '' : 'gold')}
  ${expressMode ? btn('dailyMenu', '雪夜专列 <small>每日挑战</small>', 'train', 'winter') : ''}
  ${btn('lobby', '好友联机 <small>2–4 人</small>', 'users')}
  ${btn('help', '店主手册', 'book')}
- ${lanesMode && v.legacy && !v.saved ? btn('importStory', '复制 ' + (v.legacy.guild ? '0.8' : v.legacy.voyage ? '0.7' : v.legacy.workshop ? '0.6' : v.legacy.rail ? '0.5' : v.legacy.lanes ? '0.4' : '0.3') + ' 进度 <small>第 ' + v.legacy.day + ' 天</small>', 'save') : ''}
- </div></main><footer><span>${icon('save')} ${v.storage ? '本地存档' : '临时模式 · 无法保存'}</span><span>灯火街　/　${carnivalMode ? '灯火狂欢节 0.9 先行版' : guildMode ? '长街商会 0.8 先行版' : voyageMode ? '四季远行 0.7 先行版' : workshopMode ? '灯火工坊 0.6 先行版' : expressMode ? '雪夜专列 0.5 先行版' : lanesMode ? '街巷寻宝 0.4 先行版' : streetMode ? '人情冷暖 0.3 先行版' : '试玩版 0.2'}</span></footer>`
+ ${lanesMode && v.legacy && !v.saved ? btn('importStory', '复制 ' + (v.legacy.carnival ? '0.9' : v.legacy.guild ? '0.8' : v.legacy.voyage ? '0.7' : v.legacy.workshop ? '0.6' : v.legacy.rail ? '0.5' : v.legacy.lanes ? '0.4' : '0.3') + ' 进度 <small>第 ' + v.legacy.day + ' 天</small>', 'save') : ''}
+ </div></main><footer><span>${icon('save')} ${v.storage ? '本地存档' : '临时模式 · 无法保存'}</span><span>灯火街　/　${releaseMode ? '万家灯火 1.0' : carnivalMode ? '灯火狂欢节 0.9 先行版' : guildMode ? '长街商会 0.8 先行版' : voyageMode ? '四季远行 0.7 先行版' : workshopMode ? '灯火工坊 0.6 先行版' : expressMode ? '雪夜专列 0.5 先行版' : lanesMode ? '街巷寻宝 0.4 先行版' : streetMode ? '人情冷暖 0.3 先行版' : '试玩版 0.2'}</span></footer>`
 }
 export function hud(v: View) {
   const s = v.s!
@@ -120,9 +125,9 @@ export function hud(v: View) {
    .slice(0, 3)
    .map((g, i) => resource(R.icons[i], R.count(s, i), g))
    .join('')}${resource('heart', s.hp + '/6', '店况')}${resource('star', s.rep, '口碑')}</div>
- <div class="tools">${v.code ? btn('seats', v.peers.length + '/4', 'users', 'online') : ''}${sound()}${square('pause', 'pause', '暂停与存档')}</div></header>
+ <div class="tools">${s.year ? Book.badge(v) : ''}${v.code ? btn('seats', v.peers.length + '/4', 'users', 'online') : ''}${sound()}${square('pause', 'pause', '暂停与存档')}</div></header>
  <div class="goalbar">${btn('journal', `<span>${rankNames[rank(s) - 1]}<small>店铺等级 ${rank(s)} / 5</small></span>`, 'lamp', 'mini shop-rank')}${Festival.badge(s)}${Fair.badge(s)}${s.workshop ? Bazaar.badge(s) : btn('help', '手册', 'book', 'mini')}${Atlas.badge(s)}${storyButton(s)}${s.lanes ? btn('interior', '装修', 'furn1', 'mini decorate') + btn('album:0', '收藏', 'star', 'mini scrapbook') : ''}</div>
- ${s.lanes ? streetNotice(v) : ''}
+ ${s.lanes ? streetNotice(v) : ''}${s.year ? Book.tip(v) : ''}
  <div class="foot">
  <div class="ribbon">${btn(primary, `<span>${s.step}/${s.total}</span> ${hint}${icon('right')}`, '', 'hint')}
  ${quick}${btn(
@@ -505,6 +510,8 @@ export function modal(v: View): string {
   if (carnivalMode && (p === 'opening' || p === 'hostOpening')) return Festival.opening(p === 'hostOpening')
   if (expressMode && p === 'dailyMenu') return Rail.intro(v)
   if (expressMode && p === 'replaceDaily') return Rail.confirm()
+  if (releaseMode && p === 'yearbook' && (!s || s.year)) return Book.panel(v)
+  if (releaseMode && p === 'firstNight') return Book.guide(v)
   if (p === 'album' && lanesMode) return albumPanel(v)
   if (p === 'lobby')
     return box(
@@ -513,7 +520,9 @@ export function modal(v: View): string {
       !v.online
         ? note(
             carnivalMode
-              ? '本机网页请运行「灯火狂欢节-启动游戏.cmd」。同网好友联机请运行「灯火狂欢节-局域网开店.cmd」。'
+              ? releaseMode
+                ? '单机版可以离线游玩。联机请在 1.0 联机包里运行「局域网开店.cmd」，同一网络的好友使用窗口列出的地址进入。'
+                : '本机网页请运行「灯火狂欢节-启动游戏.cmd」。同网好友联机请运行「灯火狂欢节-局域网开店.cmd」。'
               : guildMode
                 ? '本机网页请运行「长街商会-启动游戏.cmd」。同网好友联机请运行「长街商会-局域网开店.cmd」。'
                 : voyageMode
@@ -671,7 +680,10 @@ export function modal(v: View): string {
           Fair.guide(),
           Festival.guide(),
         ][v.tab] +
-        actions(btn('close', v.s ? '回到店里' : '知道了', 'check', 'gold')),
+        actions(
+          ...(releaseMode ? [btn('firstNight', '首日指引', 'pin2')] : []),
+          btn('close', v.s ? '回到店里' : '知道了', 'check', 'gold'),
+        ),
     )
   }
   if (p === 'confirmNew')
@@ -741,6 +753,7 @@ export function modal(v: View): string {
             '口碑 ' + s.rep + '　灯塔 ' + s.levels[4] + '/3　' + s.log[0],
           ),
         ) +
+        Book.result(s) +
         Festival.result(s) +
         Fair.result(s) +
         Atlas.result(s) +
@@ -788,6 +801,9 @@ export function modal(v: View): string {
             (v.code ? '其他玩家仍可操作' : v.storage ? '已自动存档' : '浏览器禁止保存'),
         ) +
           actions(btn('close', '继续经营', 'play', 'gold'), btn('help', '手册', 'book')) +
+          (s.year
+            ? actions(btn('firstNight', '首日指引', 'pin2'), btn('yearbook', '灯火年鉴', 'pin1'))
+            : '') +
           (s.workshop
             ? actions(btn('workshop', '灯火工坊', 'ware11'), btn('workshop:3', '经营路线', 'ware9'))
             : '') +
@@ -982,6 +998,9 @@ export function modal(v: View): string {
         (v.peers.some((p) => p.id !== v.id && p.away === id)
           ? note('队友正在这里搜索。先带回物资的人完成本次探索，其他人的背包将清空。', 'danger')
           : '') +
+          (Y.crowded(s, t.item)
+            ? note('这类物资已有 60 件以上，基础收获为 1 件。可以在年鉴里共建街区。')
+            : '') +
           (t.bonusGoods
             ? storySlip('热销补货', '额外带回 ' + R.goods[t.bonusGoods.item] + ' × ' + t.bonusGoods.qty)
             : '') +
@@ -1170,6 +1189,7 @@ export function modal(v: View): string {
             )
             .join('') +
           (R.fees(s) ? row('伙计工资', amount(3, R.fees(s)), s.cash < R.fees(s) ? 'danger' : '') : '') +
+          Book.teaser(s, true) +
           Festival.notice(s, true) +
           Fair.notice(s, true) +
           Atlas.warn(s) +
@@ -1217,6 +1237,7 @@ export function modal(v: View): string {
         day(s.day) + ' · ' + R.weather[R.sky(s)],
         weatherIcon(s),
         note(s.report) +
+          Book.teaser(s) +
           Festival.notice(s, false) +
           Fair.notice(s, false) +
           Atlas.news(s) +

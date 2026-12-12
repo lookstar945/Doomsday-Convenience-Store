@@ -5,6 +5,7 @@ import {
   voyageMode,
   guildMode,
   carnivalMode,
+  releaseMode,
   art,
   assignFrames,
   pictures,
@@ -83,7 +84,10 @@ export class Shop extends Phaser.Scene {
       const status = document.getElementById('loading')
       if (status) status.textContent = '正在点亮灯火街　' + Math.round(progress * 100) + '%'
     })
-    for (const k of pictures) this.load.image(k, art(k))
+    // These large landscapes appear only as CSS panels. Load them on demand in the release.
+    for (const k of pictures)
+      if (!releaseMode || !['fete', 'annex', 'guild', 'shops', 'voyage', 'express', 'workshop'].includes(k))
+        this.load.image(k, art(k))
   }
   create() {
     assignFrames(this)
@@ -351,10 +355,40 @@ export class Shop extends Phaser.Scene {
       })
     }
   }
+  private still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   update(t: number, dt: number) {
     if (!this.ready) return
     const fx = this.fx.clear(),
       s = this.state
+    if (releaseMode && this.page === 'title' && !this.still) {
+      // Small sparks rise from the pot, then disperse as they cool.
+      for (let k = 0; k < 18; k++) {
+        const u = (t / (2300 + 65 * k) + k * 0.377) % 1
+        const x = 1204 + Math.sin(13 * k) * 53 + Math.sin(6 * u + k) * u * 21
+        const y = 772 - 164 * u + 37 * u * u
+        fx.fillStyle(0xfff1ba, 0.68 * Math.sin(Math.PI * u)).fillRect(Math.round(x), Math.round(y), 3, 3)
+      }
+      for (const [x, y, phase] of [
+        [720, 97, 0],
+        [1190, 103, 1800],
+        [1020, 48, 3400],
+      ]) {
+        const age = ((t + phase) % 5700) / 1000
+        if (age > 1.4) continue
+        for (let i = 0; i < 25; i++) {
+          const a = (i * 2 * Math.PI) / 25,
+            r = (1 - Math.exp(-age * 1.9)) * (45 + (i % 4) * 13)
+          const dx = r * Math.cos(a),
+            dy = r * Math.sin(a) + age * age * 28
+          fx.fillStyle(i % 2 ? 0xffc05c : 0xffede0, 0.82 * (1 - age / 1.4)).fillRect(
+            Math.round(x + dx),
+            Math.round(y + dy),
+            4,
+            4,
+          )
+        }
+      }
+    }
     const inShop = this.page === 'shop' && s
     if (this.field && s) {
       this.field.tick(s, t, dt, this.keys, fx, (i) => this.tap('collect:' + i))

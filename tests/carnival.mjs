@@ -2,11 +2,15 @@ import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 import { mkdirSync } from 'node:fs'
-const url = 'http://127.0.0.1:4186/'
+const release = process.argv.includes('--release')
+const prefix = release ? 'dhs10:' : 'dhs9:'
+const url = release ? 'http://127.0.0.1:4188/' : 'http://127.0.0.1:4186/'
 const desktop = { width: 1360, height: 768 },
   phone = { width: 375, height: 812 },
   wide = { width: 844, height: 390 }
-const offline = pathToFileURL('末日小卖部-灯火狂欢节试玩.html').href
+const offline = pathToFileURL(
+  release ? '末日小卖部-万家灯火1.0.html' : '末日小卖部-灯火狂欢节试玩.html',
+).href
 const browser = await chromium.launch(),
   errors = []
 mkdirSync('test-results', { recursive: true })
@@ -27,11 +31,14 @@ const open = async (where = url, viewport = desktop) => {
 }
 const el = (p, id, root = '') => p.locator(root + ' [data-a="' + id + '"]').first()
 const go = (p, id, root) => el(p, id, root).click()
-const key = (p, id = 'auto') => p.evaluate((k) => JSON.parse(localStorage.getItem('dhs9:' + k)), id)
+const key = (p, id = 'auto') => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), prefix + id)
 const close = (p) => go(p, 'close', '#panels')
 async function snap(p, name) {
   await p.waitForTimeout(250)
-  await p.screenshot({ path: 'test-results/carnival-' + name + '.jpg', quality: 94 })
+  await p.screenshot({
+    path: (release ? 'test-results/v10-fete-' : 'test-results/carnival-') + name + '.jpg',
+    quality: 94,
+  })
   const problem = await p
     .locator(
       '.content,.festival,.fe-key,.fe-medals,.fe-parade,.fe-race,.fe-items,.fe-ticket,.fe-paths,.fe-queue,.fe-bar,.fe-wing,.fe-price,.fe-prize,.fe-school,.fe-streak,.fe-summary,.duty-tags,.menu,.stats,.goalbar,.content .tabs,.find-mark,.lane-dock,.destination,.encounter-choices',
@@ -58,7 +65,7 @@ async function night(p) {
   if ((await key(p)).mode === 'perk') await p.locator('#panels [data-a^="perk:"]').first().click()
 }
 async function loadCampaign(p, s) {
-  await p.evaluate((s) => localStorage.setItem('dhs9:auto', JSON.stringify(s)), s)
+  await p.evaluate(([s, name]) => localStorage.setItem(name, JSON.stringify(s)), [s, prefix + 'auto'])
   await p.reload()
   await go(p, 'continue')
 }
@@ -273,23 +280,27 @@ async function late() {
   )
 }
 async function legacy() {
-  const old = pathToFileURL('末日小卖部-长街商会试玩.html').href
+  const old = pathToFileURL(
+    release ? '末日小卖部-灯火狂欢节试玩.html' : '末日小卖部-长街商会试玩.html',
+  ).href
+  const oldKey = release ? 'dhs9:auto' : 'dhs8:auto'
   const p = await open(old)
   await go(p, 'new')
-  const original = await p.evaluate(() => localStorage.getItem('dhs8:auto'))
+  if (release) await panel(p, 'startStore:1')
+  const original = await p.evaluate((k) => localStorage.getItem(k), oldKey)
   assert.ok(original)
   await p.goto(offline)
   await p.locator('#title').waitFor()
   if (!(await el(p, 'importStory').count())) {
-    await p.evaluate((data) => localStorage.setItem('dhs8:auto', data), original)
+    await p.evaluate(([data, k]) => localStorage.setItem(k, data), [original, oldKey])
     await p.reload()
   }
   await go(p, 'importStory')
   const imported = await key(p)
-  const { carnival, ...base } = imported
-  assert.equal(carnival.start, 2)
+  const { [release ? 'year' : 'carnival']: added, ...base } = imported
+  assert.equal(added.start, 2)
   assert.deepEqual(base, JSON.parse(original))
-  assert.equal(await p.evaluate(() => localStorage.getItem('dhs8:auto')), original)
+  assert.equal(await p.evaluate((k) => localStorage.getItem(k), oldKey), original)
   await go(p, 'pause')
   await panel(p, 'main')
   await go(p, 'dailyMenu')
@@ -323,6 +334,15 @@ async function team() {
     }),
   )
   const players = [host, helper, scout, baker]
+  if (release)
+    await Promise.all(
+      players.map(async (p) => {
+        await hud(p, 'yearbook')
+        await panel(p, 'tab:1')
+        assert(await el(p, 'dispatchAid:1').isDisabled())
+        await close(p)
+      }),
+    )
   await Promise.all(
     players.map(async (p) => {
       await hud(p, 'festival')
@@ -368,7 +388,11 @@ try {
   assert.deepEqual(errors, [])
 } catch (e) {
   for (const [i, c] of browser.contexts().entries())
-    await c.pages()[0]?.screenshot({ path: 'test-results/carnival-error' + i + '.jpg' })
+    await c
+      .pages()[0]
+      ?.screenshot({
+        path: (release ? 'test-results/v10-error' : 'test-results/carnival-error') + i + '.jpg',
+      })
   throw e
 } finally {
   await browser.close()

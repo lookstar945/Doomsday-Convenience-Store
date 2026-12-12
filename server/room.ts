@@ -22,7 +22,14 @@ export class Table {
       seats: [],
       updated: Date.now(),
     },
+    private readonly persist?: (next: Room) => void,
   ) {}
+  // A client may close the host as soon as it sees an update. Never acknowledge an unsaved turn.
+  private commit(state: State, seats = this.room.seats) {
+    const next = { state, seats, updated: Date.now() }
+    this.persist?.(next)
+    this.room = next
+  }
   send(ws: Wire, data: object) {
     ws.send(JSON.stringify(data))
   }
@@ -55,8 +62,8 @@ export class Table {
             .replace(/[^a-zA-Z0-9\u3400-\u9fff]/g, '')
             .slice(0, 7) || '店员' + (id + 1),
       }
-      this.room.seats.push(seat)
-    }
+      this.commit(this.room.state, [...this.room.seats, seat])
+    } else this.commit(this.room.state)
     for (const [old, p] of this.online)
       if (seat === p) {
         this.send(old, { err: '此席位已在其他页面登录', stop: true })
@@ -65,7 +72,6 @@ export class Table {
         old.close()
       }
     this.online.set(ws, seat)
-    this.room.updated = Date.now()
     this.send(ws, {
       ...(this.room.state.carnival ? { clock: Date.now() } : {}),
       welcome: { token: seat.token, id: seat.id },
@@ -107,14 +113,7 @@ export class Table {
         this.broadcast({ move: { id: p.id, x, y } })
       }
     } else if (m?.remove && p.id === 0 && [1, 2, 3].includes(m.remove)) {
-      for (const [conn, seat] of this.online)
-        if (seat.id === m.remove) {
-          this.send(conn, { err: '房主已移除你的席位', stop: true })
-          this.away.delete(conn)
-          this.online.delete(conn)
-          conn.close()
-        }
-      const s = this.room.state
+      const s = structuredClone(this.room.state)
       const letter = s.voyage?.pending
       const handover = letter && letter.actor === m.remove
       if (
@@ -130,9 +129,20 @@ export class Table {
         if (s.rail) s.rail.votes[m.remove] = -1
         if (s.guild) s.guild.votes[m.remove] = -1
         s.rev++
-        this.broadcast({ state: s, by: -1, action: 'vacate' })
       }
-      this.room.seats = this.room.seats.filter((a) => a.id !== m.remove)
+      const changed = s.rev !== this.room.state.rev
+      this.commit(
+        s,
+        this.room.seats.filter((a) => a.id !== m.remove),
+      )
+      for (const [conn, seat] of this.online)
+        if (seat.id === m.remove) {
+          this.send(conn, { err: '房主已移除你的席位', stop: true })
+          this.away.delete(conn)
+          this.online.delete(conn)
+          conn.close()
+        }
+      if (changed) this.broadcast({ state: s, by: -1, action: 'vacate' })
       this.people()
       return true
     } else if (m?.action) {
@@ -151,6 +161,11 @@ export class Table {
           'signal',
           'extend',
           'visitCart',
+          'publish',
+          'contribute',
+          'dispatchAid',
+          'chapterPath',
+          'findRare',
           'openFete',
           'cashFete',
           'talent',
@@ -181,17 +196,17 @@ export class Table {
         return false
       }
       const previous = this.away.size
+      const day = this.room.state.day
+      this.commit(next)
       for (const [conn, place] of this.away)
         if (
           !next.energy ||
           next.mode !== 'open' ||
-          next.day !== this.room.state.day ||
+          next.day !== day ||
           next.visited.includes(place) ||
           (V.distant(place) && next.voyage?.last === next.day)
         )
           this.away.delete(conn)
-      this.room.state = next
-      this.room.updated = Date.now()
       this.broadcast({
         state: next,
         by: p.id,

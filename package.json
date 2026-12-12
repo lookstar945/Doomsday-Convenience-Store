@@ -2,10 +2,12 @@
   "name": "last-shop",
   "type": "module",
   "private": true,
-  "version": "0.2.0",
+  "version": "1.0.0",
   "scripts": {
-    "build": "tsc --noEmit && vite build && node build-offline.mjs",
-    "dev": "vite",
+    "build": "npm run build:release",
+    "build:classic": "tsc --noEmit && vite build && node build-offline.mjs",
+    "dev": "vite --mode release",
+    "dev:classic": "vite",
     "build:stories": "tsc --noEmit && vite build --mode stories --outDir dist-stories && node build-offline.mjs --stories",
     "start:stories": "tsx server/index.ts --stories",
     "build:lanes": "tsc --noEmit && vite build --mode lanes --outDir dist-lanes && node build-offline.mjs --lanes",
@@ -32,8 +34,16 @@
     "start:carnival": "tsx server/index.ts --carnival",
     "lan:carnival": "tsx server/index.ts --carnival --lan",
     "test:carnival": "node tests/carnival.mjs",
+    "build:release": "tsc --noEmit && vite build --mode release --outDir dist-release && node build-offline.mjs --release",
+    "start:release": "tsx server/index.ts --release",
+    "lan:release": "tsx server/index.ts --release --lan",
+    "package:release": "node pack-release.mjs",
+    "test:package": "node tests/package.mjs",
+    "test:all": "npm test && npm run test:release && node tests/carnival.mjs --release && node tests/guild.mjs --release",
+    "test:release": "node tests/release.mjs",
     "test": "tsx --test tests/*.test.ts",
-    "start": "tsx server/index.ts"
+    "start:classic": "tsx server/index.ts",
+    "start": "tsx server/index.ts --release"
   },
   "dependencies": {
     "phaser": "^3.90.0",
@@ -42,6 +52,7 @@
   "devDependencies": {
     "@types/node": "^24.19.5",
     "@types/ws": "^8.18.2",
+    "esbuild": "^0.28.2",
     "playwright": "^1.65.1",
     "prettier": "^3.10.2",
     "tsx": "^4.23.15",

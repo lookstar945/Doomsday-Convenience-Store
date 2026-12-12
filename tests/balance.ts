@@ -23,7 +23,9 @@ import * as G from '../src/guild.ts'
 const daily = process.argv.includes('--daily')
 import * as F from '../src/carnival.ts'
 import * as Q from '../src/rush.ts'
-const carnival = !daily && process.argv.includes('--carnival')
+import * as Y from '../src/year.ts'
+const release = !daily && process.argv.includes('--release')
+const carnival = release || (!daily && process.argv.includes('--carnival'))
 const opening = Number(process.env.OPENING || 0)
 const guild = carnival || (!daily && process.argv.includes('--guild'))
 const attend = guild && !process.argv.includes('--skip-fair')
@@ -41,21 +43,23 @@ const policies = {
   explorer: [9, 24, 1, 29, 25, 6, 23, 21, 18],
 }
 function play(seed: number, policy: keyof typeof policies) {
-  let s = carnival
-    ? F.begin(fresh(seed), undefined, opening)
-    : guild
-      ? G.begin(fresh(seed))
-      : voyage
-        ? V.begin(fresh(seed))
-        : workshop
-          ? W.begin(fresh(seed))
-          : daily
-            ? X.challenge(fresh(seed))
-            : rail
-              ? X.enable(fresh(seed))
-              : lanes
-                ? begin(fresh(seed))
-                : startStreet(fresh(seed))
+  let s = release
+    ? Y.begin(fresh(seed), undefined, opening)
+    : carnival
+      ? F.begin(fresh(seed), undefined, opening)
+      : guild
+        ? G.begin(fresh(seed))
+        : voyage
+          ? V.begin(fresh(seed))
+          : workshop
+            ? W.begin(fresh(seed))
+            : daily
+              ? X.challenge(fresh(seed))
+              : rail
+                ? X.enable(fresh(seed))
+                : lanes
+                  ? begin(fresh(seed))
+                  : startStreet(fresh(seed))
   const start = s.day
   let survived7 = false,
     visits = 0
@@ -227,6 +231,13 @@ function play(seed: number, policy: keyof typeof policies) {
       act('perk', policies[policy].find((i) => choices.includes(i)) ?? choices[0])
     }
     assert.equal(s.day, day)
+    if (release && day === 31 && process.argv.includes('--aid')) assert(act('dispatchAid', 1, 0))
+    if (release && process.argv.includes('--book')) {
+      const p = s.year!.page!
+      if (Y.available(s) && p.branch < 0) assert(act('chapterPath', p.id, Number(policy === 'explorer')))
+      if (Y.surprise(s)) assert(act('findRare', s.year!.rareId, seed % 2))
+      if (Y.finale(s)) assert(act('publish', p.block, seed % 2))
+    }
     if (carnival) celebrate()
     if (runShop && day === start)
       assert(act('route', policy === 'trade' ? 0 : policy === 'neighbors' ? 2 : 1))
@@ -337,6 +348,7 @@ function play(seed: number, policy: keyof typeof policies) {
   }).length
   return {
     guild: s.guild,
+    year: s.year,
     carnival: s.carnival,
     trips: s.voyage?.visits.reduce((a, b) => a + b, 0) ?? 0,
     finished: s.voyage && s.voyage.signal >= 0,
@@ -365,6 +377,14 @@ for (const strategy of Object.keys(policies) as (keyof typeof policies)[]) {
   console.log(
     strategy,
     JSON.stringify({
+      year: release
+        ? {
+            deliveries: [0, 1, 2].map((i) => avg(runs.map((r) => r.year!.supply[i]))),
+            books: avg(runs.map((r) => r.year!.complete)),
+            endings: runs.filter((r) => r.year!.ending >= 0).length,
+            rare: avg(runs.map((r) => r.year!.encounters)),
+          }
+        : undefined,
       carnival: carnival
         ? {
             opening,

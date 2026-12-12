@@ -2,14 +2,23 @@ import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 import { mkdirSync } from 'node:fs'
-const carnival = process.argv.includes('--carnival')
-const url = carnival ? 'http://127.0.0.1:4186/' : 'http://127.0.0.1:4184/'
-const prefix = carnival ? 'dhs9:' : 'dhs8:'
+const release = process.argv.includes('--release')
+const carnival = release || process.argv.includes('--carnival')
+const url = release
+  ? 'http://127.0.0.1:4188/'
+  : carnival
+    ? 'http://127.0.0.1:4186/'
+    : 'http://127.0.0.1:4184/'
+const prefix = release ? 'dhs10:' : carnival ? 'dhs9:' : 'dhs8:'
 const desktop = { width: 1360, height: 768 },
   phone = { width: 375, height: 812 },
   wide = { width: 844, height: 390 }
 const offline = pathToFileURL(
-  carnival ? '末日小卖部-灯火狂欢节试玩.html' : '末日小卖部-长街商会试玩.html',
+  release
+    ? '末日小卖部-万家灯火1.0.html'
+    : carnival
+      ? '末日小卖部-灯火狂欢节试玩.html'
+      : '末日小卖部-长街商会试玩.html',
 ).href
 const browser = await chromium.launch(),
   errors = []
@@ -40,7 +49,14 @@ const close = (p) => go(p, 'close', '#panels')
 async function snap(p, name) {
   await p.waitForTimeout(250)
   await p.screenshot({
-    path: (carnival ? 'test-results/carnival-guild-' : 'test-results/guild-') + name + '.jpg',
+    path:
+      (release
+        ? 'test-results/v10-guild-'
+        : carnival
+          ? 'test-results/carnival-guild-'
+          : 'test-results/guild-') +
+      name +
+      '.jpg',
     quality: 94,
   })
   const problem = await p

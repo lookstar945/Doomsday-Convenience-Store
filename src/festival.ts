@@ -99,7 +99,7 @@ export function slot(v: View, r: Q.Round) {
   const k = v.counter ?? v.id
   return r.tickets[k] ? k : r.tickets.findIndex((t) => !!t)
 }
-function live(v: View, r: Q.Round) {
+export function live(v: View, r: Q.Round) {
   const th = Q.themes[r.theme],
     now = clock(v),
     done = Q.expired(r, now),

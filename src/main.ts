@@ -9,7 +9,9 @@ import * as G from './guild'
 import * as F from './carnival'
 import * as Festival from './festival'
 import * as Q from './rush'
-import { carnivalMode } from './art'
+import { carnivalMode, releaseMode } from './art'
+import * as Y from './year'
+import './yearbook.css'
 import './festival.css'
 import './workshop.css'
 import './voyage.css'
@@ -19,7 +21,18 @@ import * as L from './lanes'
 import { atCounter, startStreet } from './street'
 import { art, installArt, rank, rankNames } from './art'
 import { Shop, startEngine, spawn } from './world'
-import { fresh, apply, orderPlan, offer, need, count, shelfTab, type State, type Action } from './rules'
+import {
+  fees,
+  fresh,
+  apply,
+  orderPlan,
+  offer,
+  need,
+  count,
+  shelfTab,
+  type State,
+  type Action,
+} from './rules'
 import { type View, modal, marks, hud, title, mapView, btn, fieldHud, fieldMarks, designHud } from './ui'
 import { enable, play, mute } from './sound'
 
@@ -31,21 +44,23 @@ el('game').style.setProperty('--street', 'url("' + art('title') + '")')
 // offline build must never receive a save with the longer story inventory.
 const storyFile = import.meta.env.MODE === 'stories' && location.protocol === 'file:'
 const lanesMode = expressMode || import.meta.env.MODE === 'lanes'
-const prefix = carnivalMode
-  ? 'dhs9:'
-  : guildMode
-    ? 'dhs8:'
-    : voyageMode
-      ? 'dhs7:'
-      : workshopMode
-        ? 'dhs6:'
-        : expressMode
-          ? 'dhs5:'
-          : lanesMode
-            ? 'dhs4:'
-            : storyFile
-              ? 'dhs3:'
-              : 'dhs1:'
+const prefix = releaseMode
+  ? 'dhs10:'
+  : carnivalMode
+    ? 'dhs9:'
+    : guildMode
+      ? 'dhs8:'
+      : voyageMode
+        ? 'dhs7:'
+        : workshopMode
+          ? 'dhs6:'
+          : expressMode
+            ? 'dhs5:'
+            : lanesMode
+              ? 'dhs4:'
+              : storyFile
+                ? 'dhs3:'
+                : 'dhs1:'
 const store = (key: string) => {
   try {
     const own = localStorage.getItem(prefix + key)
@@ -66,24 +81,36 @@ const read = (key: string): State | undefined => {
   } catch {}
 }
 function previousEdition(): State | undefined {
-  if (lanesMode && location.protocol === 'file:') {
+  if (lanesMode && (releaseMode || location.protocol === 'file:')) {
     try {
-      for (const key of carnivalMode
-        ? ['dhs8:auto', 'dhs7:auto', 'dhs6:auto', 'dhs5:auto', 'dhs4:auto', 'dhs3:auto', 'dhs1:auto']
-        : guildMode
-          ? ['dhs7:auto', 'dhs6:auto', 'dhs5:auto', 'dhs4:auto', 'dhs3:auto', 'dhs1:auto']
-          : voyageMode
-            ? ['dhs6:auto', 'dhs5:auto', 'dhs4:auto', 'dhs3:auto', 'dhs1:auto']
-            : workshopMode
-              ? ['dhs5:auto', 'dhs4:auto', 'dhs3:auto', 'dhs1:auto']
-              : expressMode
-                ? ['dhs4:auto', 'dhs3:auto', 'dhs1:auto']
-                : ['dhs3:auto', 'dhs1:auto']) {
+      for (const key of releaseMode
+        ? [
+            'dhs9:auto',
+            'dhs8:auto',
+            'dhs7:auto',
+            'dhs6:auto',
+            'dhs5:auto',
+            'dhs4:auto',
+            'dhs3:auto',
+            'dhs1:auto',
+          ]
+        : carnivalMode
+          ? ['dhs8:auto', 'dhs7:auto', 'dhs6:auto', 'dhs5:auto', 'dhs4:auto', 'dhs3:auto', 'dhs1:auto']
+          : guildMode
+            ? ['dhs7:auto', 'dhs6:auto', 'dhs5:auto', 'dhs4:auto', 'dhs3:auto', 'dhs1:auto']
+            : voyageMode
+              ? ['dhs6:auto', 'dhs5:auto', 'dhs4:auto', 'dhs3:auto', 'dhs1:auto']
+              : workshopMode
+                ? ['dhs5:auto', 'dhs4:auto', 'dhs3:auto', 'dhs1:auto']
+                : expressMode
+                  ? ['dhs4:auto', 'dhs3:auto', 'dhs1:auto']
+                  : ['dhs3:auto', 'dhs1:auto']) {
         const prev = JSON.parse(localStorage.getItem(key) || 'null')
         if (
           prev?.version === 1 &&
           prev.street &&
-          !prev.carnival &&
+          !prev.year &&
+          (!prev.carnival || releaseMode) &&
           (!prev.guild || carnivalMode) &&
           (!prev.voyage || guildMode) &&
           (!prev.workshop || voyageMode) &&
@@ -107,7 +134,17 @@ function collection() {
 }
 const saved = read('auto'),
   manual = read('manual')
+function archive() {
+  try {
+    return Y.merge(JSON.parse(store('archive') || '{}'), saved?.year?.archive)
+  } catch {
+    return Y.merge(saved?.year?.archive)
+  }
+}
 const v: View = {
+  archive: archive(),
+  training: releaseMode && store('training') !== 'done',
+  charm: [0, 1, 2, 3].includes(Number(store('charm'))) ? Number(store('charm')) : 0,
   legacy: previousEdition(),
   offset: 0,
   zone: 0,
@@ -178,14 +215,22 @@ function auto() {
     }
     return
   }
+  if (v.s.year) {
+    const book = Y.merge(v.archive, v.s.year.archive)
+    if (JSON.stringify(book) !== JSON.stringify(v.archive)) write('archive', JSON.stringify(book))
+    v.archive = book
+    v.s.year.archive = book
+  }
   if (v.s.guild && (v.s.guild.pins | v.pins) !== v.pins) {
     v.pins |= v.s.guild.pins
     write('pins', String(v.pins))
   }
   if (v.s.lanes) {
     const a = v.s.lanes
-    v.album = { badges: v.album.badges | a.badges, keepsakes: v.album.keepsakes | a.keepsakes }
-    write('album', JSON.stringify(v.album))
+    const next = { badges: v.album.badges | a.badges, keepsakes: v.album.keepsakes | a.keepsakes }
+    if (next.badges !== v.album.badges || next.keepsakes !== v.album.keepsakes)
+      write('album', JSON.stringify(next))
+    v.album = next
   }
   v.saved = v.s
   write('auto', JSON.stringify(v.s))
@@ -213,6 +258,10 @@ function render() {
   const scroll = prev && prev.getAttribute('data-p') === v.modal ? prev.scrollTop : 0
   el('game').className =
     (s ? 'inside' : 'outside') + (map ? ' map' : '') + (v.placing >= 0 ? ' placing' : '')
+  if (releaseMode) {
+    el('game').classList.add('release')
+    scene.decor.charm = v.code ? 0 : v.charm
+  }
   if (lanesMode) el('game').classList.add('lanes')
   if (expressMode) el('game').classList.add('express')
   if (guildMode) el('game').classList.add('has-guild')
@@ -278,6 +327,10 @@ function changed(next: State, type: string, mine: boolean, by = v.id) {
   el('toast').classList.remove('show')
   const before = v.s
   v.s = next
+  if (next.year && before?.day === 1 && next.day > 1 && !v.code && v.training) {
+    v.training = false
+    write('training', 'done')
+  }
   auto()
   const expired =
     v.outing &&
@@ -336,6 +389,13 @@ function changed(next: State, type: string, mine: boolean, by = v.id) {
             ? 'completeOrder'
             : 'mix',
     )
+    if (r && v.modal === 'festival' && v.tab === 0) {
+      const live = document.querySelector('.fe-live')
+      if (live) {
+        live.outerHTML = Festival.live(v, r)
+        return
+      }
+    }
     render()
     return
   }
@@ -351,6 +411,21 @@ function changed(next: State, type: string, mine: boolean, by = v.id) {
   const achievement =
     next.lanes &&
     L.medals.find((_, k) => L.has(next.lanes!.badges, k) && !L.has(before?.lanes?.badges ?? 0, k))
+  if (next.year && before?.year) {
+    const y = next.year,
+      old = before.year
+    if (y.complete > old.complete) {
+      play('publish')
+      return notify('故事收录 · ' + Y.books[y.page!.id].name + '　可在年鉴回看')
+    }
+    if (y.archive.medals !== old.archive.medals && next.mode === 'open') {
+      const k = Y.medals.findIndex((_, k) => Y.has(y.archive.medals, k) && !Y.has(old.archive.medals, k))
+      if (k >= 0) {
+        play('charm')
+        return notify('年鉴勋章 · ' + Y.medals[k][0])
+      }
+    }
+  }
   if (type === 'journey' && mine && v.modal === 'roadEvent') return
   if (expired && !mine && next.mode === 'open' && before?.day === next.day)
     notify('队友已完成探索，店内物资已同步。')
@@ -364,21 +439,23 @@ function single(s: State, kind = 0) {
   v.counter = undefined
   v.zone = 0
   v.recipe = 0
-  v.s = carnivalMode
-    ? F.begin(s, v.album, kind)
-    : guildMode
-      ? G.begin(s, v.album)
-      : voyageMode
-        ? V.begin(s, v.album)
-        : workshopMode
-          ? W.begin(s, v.album)
-          : expressMode
-            ? X.enable(s, v.album)
-            : lanesMode
-              ? L.begin(s, v.album)
-              : import.meta.env.MODE === 'stories'
-                ? startStreet(s)
-                : s
+  v.s = releaseMode
+    ? Y.begin(s, v.album, kind)
+    : carnivalMode
+      ? F.begin(s, v.album, kind)
+      : guildMode
+        ? G.begin(s, v.album)
+        : voyageMode
+          ? V.begin(s, v.album)
+          : workshopMode
+            ? W.begin(s, v.album)
+            : expressMode
+              ? X.enable(s, v.album)
+              : lanesMode
+                ? L.begin(s, v.album)
+                : import.meta.env.MODE === 'stories'
+                  ? startStreet(s)
+                  : s
   if (v.s.lanes && !v.s.rail?.daily) {
     v.s = {
       ...v.s,
@@ -548,6 +625,37 @@ function act(cmd: string) {
       document.documentElement.requestFullscreen().catch(() => notify('当前环境无法全屏'))
     else notify('请使用浏览器的全屏模式')
     return
+  }
+  if (releaseMode) {
+    if (type === 'yearbook') return open('yearbook', val !== undefined ? i : v.s ? 0 : 2)
+    if (type === 'skipTips' || type === 'showTips') {
+      v.training = type === 'showTips'
+      write('training', v.training ? 'show' : 'done')
+      return open('')
+    }
+    if (type === 'charm' && !v.code && Y.awards[i] && Y.size(v.archive.medals) >= Y.awards[i][2]) {
+      v.charm = i
+      write('charm', String(i))
+      play('charm')
+      return render()
+    }
+    if (v.s?.year) {
+      const s = v.s,
+        y = s.year!,
+        at = s.day
+      if (type === 'chapterPath') return operate(type, y.page?.id, i, { at })
+      if (type === 'findRare') return operate(type, y.rareId, i, { at })
+      if (type === 'publish') return operate(type, y.page?.block, i, { at })
+      if (type === 'dispatchAid') return operate(type, i, y.auto, { at })
+      if (type === 'contribute' || type === 'fund') {
+        const q = Y.quota(s, i, need(s), fees(s))
+        return operate('contribute', i, Number(type === 'fund'), {
+          at,
+          x: y.supply[i],
+          y: type === 'fund' ? q.purchase : q.goods,
+        })
+      }
+    }
   }
   if (carnivalMode && type === 'startStore')
     return single(fresh(crypto.getRandomValues(new Uint32Array(1))[0]), i)
@@ -918,6 +1026,10 @@ document.addEventListener('keydown', (e) => {
     }
   }
   if (v.modal || v.placing >= 0 || v.s?.mode !== 'open') return
+  if (e.code === 'KeyJ' && v.s.year) {
+    enable()
+    return act('yearbook')
+  }
   if (e.code === 'KeyF' && v.s.carnival) {
     enable()
     return act('festival')
