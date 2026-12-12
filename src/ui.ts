@@ -1,4 +1,5 @@
 import * as R from './rules'
+import * as street from './street'
 import { muted } from './sound'
 import type { Peer } from './world'
 import { slots } from './decor'
@@ -93,7 +94,7 @@ export function title(v: View) {
  ${btn(v.saved ? 'confirmNew' : 'new', v.saved ? '新开一家店' : '开始营业', v.saved ? 'plus' : 'play', v.saved ? '' : 'gold')}
  ${btn('lobby', '好友联机 <small>2–4 人</small>', 'users')}
  ${btn('help', '店主手册', 'book')}
- </div></main><footer><span>${icon('save')} ${v.storage ? '本地存档' : '临时模式 · 无法保存'}</span><span>灯火街　/　试玩版 0.2</span></footer>`
+ </div></main><footer><span>${icon('save')} ${v.storage ? '本地存档' : '临时模式 · 无法保存'}</span><span>灯火街　/　${import.meta.env.MODE === 'stories' ? '人情冷暖 0.3 先行版' : '试玩版 0.2'}</span></footer>`
 }
 export function hud(v: View) {
   const s = v.s!
@@ -103,15 +104,18 @@ export function hud(v: View) {
   const primary = ready ? 'deal' : s.energy ? 'map' : 'night'
   const inStock = s.shelf[dest.item] >= dest.qty
   const canSell = inStock && R.count(s, dest.item) - dest.qty >= R.need(s)[dest.item]
-  const quick =
-    ready && (canSell || (!inStock && s.bag[dest.item] > 0))
+  const quick = street.atCounter(s)
+    ? ''
+    : ready && (canSell || (!inStock && s.bag[dest.item] > 0))
       ? btn('quick', canSell ? '直接成交' : '补货 1 件', canSell ? 'coin' : 'plus', 'quick')
       : ''
-  const hint = ready
-    ? `${R.people[dest.who]}想买 ${R.goods[dest.item]} × ${dest.qty}`
-    : s.energy
-      ? '客人走完了，还能去街区找物资。'
-      : '今天辛苦了，检查过夜物资吧。'
+  const hint = street.atCounter(s)
+    ? '老周回来了，听听他怎么说'
+    : ready
+      ? `${R.people[dest.who]}想买 ${R.goods[dest.item]} × ${dest.qty}`
+      : s.energy
+        ? '客人走完了，还能去街区找物资。'
+        : '今天辛苦了，检查过夜物资吧。'
   return `<header><div class="clock panel">${icon(weatherIcon(s))}<div><strong>${day(s.day)}</strong><small>${clock(s)}　${R.weather[R.sky(s)]}</small></div></div>
  <div class="stats panel">${resource('coin', s.cash, '钱币')}${R.goods.map((g, i) => resource(R.icons[i], R.count(s, i), g)).join('')}${resource('heart', s.hp + '/6', '店况')}${resource('star', s.rep, '口碑')}</div>
  <div class="tools">${v.code ? btn('seats', v.peers.length + '/4', 'users', 'online') : ''}${sound()}${square('pause', 'pause', '暂停与存档')}</div></header>
@@ -158,14 +162,16 @@ export function marks(v: View) {
   return (
     mark('stock', 448, 247, '货架', 'box') +
     mark('build', 1260, 212, '工作台', 'hammer') +
-    (!s.eventDone ? mark('event', 809, 195, '街坊来信', 'mail', 'event') : '') +
+    (!s.eventDone ? mark('event', 809, 195, street.letterTitle(s), 'mail', 'event') : '') +
     (sale
       ? mark(
           'deal',
           1018,
           405,
-          `<b>${R.goods[o.item]} ×${o.qty}</b><span>${icon('coin')}${o.price}</span>`,
-          R.icons[o.item],
+          street.atCounter(s)
+            ? '<b>老周回来了</b>'
+            : `<b>${R.goods[o.item]} ×${o.qty}</b><span>${icon('coin')}${o.price}</span>`,
+          street.atCounter(s) ? 'mail' : R.icons[o.item],
           'sale',
         )
       : mark('night', 1150, 502, '今日打烊', 'moon')) +
@@ -204,6 +210,87 @@ function box(title: string, pic: string, body: string, close = true, cls = '') {
  <div class="head">${icon(pic)}<h2>${title}</h2>${close ? square('close', 'close', '关闭') : ''}</div>
  <div class="content">${body}</div></section></div>`
 }
+const signed = (n: number) => (n > 0 ? '+' + n : String(n))
+const bond = (s: R.State, who: number) => '好感 ' + signed(street.trust(s, who))
+function neighborBook(s: R.State) {
+  const letter = street.diary(s)
+  return (
+    (letter
+      ? storySlip('钟楼上的水壶', letter, street.hasLetter(s) ? btn('event', '回信', 'mail', 'gold') : '')
+      : '') +
+    note(
+      '原价成交好感 +1，赠送 +2，抬价失败 −1。每点好感让这位街坊的议价成功率变化 3 个百分点，最高 95%。',
+    ) +
+    R.people
+      .map((name, who) => {
+        const last = street.recollection(s, who, R.goods)
+        return row(
+          portrait(customer(who)) + desc(name, last || '还没有往来'),
+          '<b class="affinity">' + bond(s, who) + '</b>',
+        )
+      })
+      .join('')
+  )
+}
+function storySlip(title: string, detail: string, button = '') {
+  return `<div class="story-slip"><div><strong>${icon('mail')}${title}</strong><small>${detail}</small></div>${button}</div>`
+}
+const quote = (who: number, line: string) =>
+  `<div class="quote">${portrait(customer(who))}<p>“${line}”</p></div>`
+function conversation(s: R.State, who: number) {
+  const returning = street.atCounter(s) ? street.visit(s) : undefined
+  const last = s.street?.neighbors[who]
+  const line =
+    returning?.line ??
+    (last?.kind === 'gift'
+      ? '上次送我的' + R.goods[last.item] + '，可帮了大忙。'
+      : last?.kind === 'tooDear'
+        ? '今天能给个实在价吗？'
+        : who === 0 && s.street && !s.street.clock
+          ? '那座街钟有年头了，得有人去瞧瞧。'
+          : R.lines[who])
+  return (
+    quote(who, line) +
+    (returning ? storySlip('钟楼上的水壶 · 回访', returning.outcome) : '') +
+    (s.street
+      ? `<div class="last-visit"><b>${bond(s, who)}</b><span>${street.recollection(s, who, R.goods) || '初次见面'}</span></div>`
+      : '')
+  )
+}
+function clockLetter(s: R.State) {
+  const have = R.count(s, 1),
+    need = R.need(s)[1]
+  const warning =
+    have === 0
+      ? '没有净水了。可以先去水塔，再回来答复。'
+      : have <= need
+        ? '给出这瓶水，今晚的净水就不够了。'
+        : ''
+  return box(
+    '老周借水',
+    'mail',
+    quote(0, '停电后，街钟就没响过。我得背着工具爬九层楼，能匀我一瓶水吗？后天发工钱。') +
+      `<div class="water-ledger">${icon('water')}现有 ${have} 瓶 <span>今晚要留 ${need} 瓶</span></div>` +
+      (warning ? note(warning, 'danger') : '') +
+      street.replies
+        .map((r, i) =>
+          row(
+            desc(r.label, r.hint),
+            btn(
+              'reply:' + i,
+              ['换零件', '记账', '赠送', '婉拒'][i],
+              r.cost ? 'water' : 'right',
+              i === 1 ? 'gold' : '',
+              have < r.cost,
+              r.label,
+            ),
+            'letter-option',
+          ),
+        )
+        .join('') +
+      note('第 ' + (s.day + 2) + ' 天，老周会回来。关掉信件可以稍后再决定。'),
+  )
+}
 export function modal(v: View): string {
   const s = v.s!,
     p = v.modal,
@@ -216,7 +303,11 @@ export function modal(v: View): string {
       '好友联机',
       'users',
       !v.online
-        ? note('当前为离线文件。请双击项目中的「启动游戏.cmd」，从本地网页进入联机。')
+        ? note(
+            import.meta.env.MODE === 'stories'
+              ? '单机文件仅供离线试玩。人情冷暖联机测试请打开本机的 4175 端口试玩页。'
+              : '当前为离线文件。请双击项目中的「启动游戏.cmd」，从本地网页进入联机。',
+          )
         : person +
             actions(btn('create', '创建新房间', 'plus', 'gold')) +
             `<label>六位邀请码<input id="joincode" maxlength="6" autocomplete="off" inputmode="numeric" placeholder="输入房主的邀请码" value="${v.lastRoom}"></label>` +
@@ -233,6 +324,14 @@ export function modal(v: View): string {
       tabs(v.tab, ['开张', '过夜', '成长', '操作']) +
         [
           note('停电后第一个清晨。你和橘猫守着灯火街上最后一家小卖部。') +
+            (import.meta.env.MODE === 'stories'
+              ? row(
+                  desc(
+                    '老周借水',
+                    '点店里的「老周借水」回信，两天后等他回店。到「日志」里的「街坊」查看约定和好感。',
+                  ),
+                )
+              : '') +
             row(
               desc('① 接待第一位顾客', '点顾客头顶的订单或「接待」。直接成交赚口碑，抬价有可能被拒绝。'),
             ) +
@@ -414,7 +513,7 @@ export function modal(v: View): string {
       return box(
         R.people[o.who],
         'shop',
-        `<div class="quote">${portrait(customer(o.who))}<p>“${R.lines[o.who]}”</p></div>` +
+        conversation(s, o.who) +
           row(
             desc(
               icon(R.icons[i]) + R.goods[i] + ' × ' + qty,
@@ -446,6 +545,7 @@ export function modal(v: View): string {
       )
     }
     case 'event': {
+      if (street.hasLetter(s)) return clockLetter(s)
       const [name, text, result, from, cost] = R.story(s)
       const enough = from === 3 ? s.cash >= cost : R.count(s, from) >= cost
       return box(
@@ -552,7 +652,7 @@ export function modal(v: View): string {
       return box(
         '店主日志',
         'book',
-        tabs(v.tab, ['目标', '流水', '专长']) +
+        tabs(v.tab, s.street ? ['目标', '流水', '专长', '街坊'] : ['目标', '流水', '专长']) +
           [
             `<div class="rankNote">${icon('lamp')}<b>${rankNames[rank(s) - 1]} · ${rank(s)} 级</b>
             <small>${rank(s) < 5 ? '再建造、升级设施或完成街区工程 ' + (thresholds[rank(s)] - points(s)) + ' 次，升级为「' + rankNames[rank(s)] + '」。' : '所有店面装饰已解锁。'}</small></div>` +
@@ -586,11 +686,12 @@ export function modal(v: View): string {
                   '明日天气 · ' + R.weather[R.sky({ ...s, day: s.day + 1 })],
                 ),
               ) +
-              (s.eventDone ? '' : actions(btn('event', '查看街坊来信', 'mail'))) +
+              (s.eventDone ? '' : actions(btn('event', street.letterTitle(s), 'mail'))) +
               note(s.report || '今天是你接手小店的第一天。'),
             s.log.map((t) => row(t)).join(''),
             s.perks.map((i) => row(desc(R.talents[i][0], R.talents[i][1]))).join('') ||
               note('每 3 天可以学习一项专长。'),
+            s.street && v.tab === 3 ? neighborBook(s) : '',
           ][v.tab],
       )
     case 'night': {
@@ -616,7 +717,11 @@ export function modal(v: View): string {
             )
             .join('') +
           (R.fees(s) ? row('伙计工资', amount(3, R.fees(s)), s.cash < R.fees(s) ? 'danger' : '') : '') +
+          (street.awning(s) ? row(desc('老周加固的雨棚', '已计入今晚的暴雨减免。'), '冲击 −1') : '') +
           (R.threat(s) ? row('暴雨冲击', '−' + R.threat(s) + ' 店况', 'danger') : '') +
+          (street.hasLetter(s)
+            ? storySlip('老周还在等答复', '今天没回信，他会在一周后再来问。', btn('event', '回信', 'mail'))
+            : '') +
           note(
             (damage >= s.hp
               ? '店况将归零，这次经营会结束。'
@@ -644,6 +749,11 @@ export function modal(v: View): string {
         day(s.day) + ' · ' + R.weather[R.sky(s)],
         weatherIcon(s),
         note(s.report) +
+          (street.visit(s)
+            ? storySlip('老周在门口等你', street.visit(s)!.outcome)
+            : street.returnDay(s) === s.day + 1
+              ? storySlip('钟楼上的水壶', '明天一开门，老周就会回来。')
+              : '') +
           row(
             desc(
               '今早的便笺',

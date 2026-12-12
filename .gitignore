@@ -1,5 +1,7 @@
 node_modules/
 dist/
+dist-stories/
+末日小卖部-人情冷暖试玩.html
 .vite/
 .room-data/
 *.log

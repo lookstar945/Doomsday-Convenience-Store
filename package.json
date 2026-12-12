@@ -6,6 +6,8 @@
   "scripts": {
     "build": "tsc --noEmit && vite build && node build-offline.mjs",
     "dev": "vite",
+    "build:stories": "tsc --noEmit && vite build --mode stories --outDir dist-stories && node build-offline.mjs --stories",
+    "start:stories": "tsx server/index.ts --stories",
     "test": "tsx --test tests/*.test.ts",
     "start": "tsx server/index.ts"
   },

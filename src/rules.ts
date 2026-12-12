@@ -1,4 +1,16 @@
 // Fictional rules shared by the offline game and the authoritative room.
+import {
+  atCounter,
+  awning,
+  extraWater,
+  favor,
+  hasLetter,
+  remember,
+  replies,
+  reserved,
+  visitMorning,
+  type Street,
+} from './street.ts'
 export const goods = ['罐头', '净水', '零件']
 export const icons = ['food', 'water', 'gear']
 export const weather = ['晴朗', '阵雨', '酷暑', '大雾', '寒潮', '暴雨']
@@ -96,6 +108,7 @@ export const projects = [
 ]
 export type State = {
   version: 1
+  street?: Street
   rev: number
   seed: number
   day: number
@@ -152,7 +165,8 @@ export const threat = (s: State) =>
     0,
     (sky(s) === 5 ? 2 + Math.floor(Math.min(s.day, 100) / 28) : 0) -
       s.levels[4] -
-      3 * Number(s.district >= 6),
+      3 * Number(s.district >= 6) -
+      awning(s),
   )
 export const shortage = (s: State) => need(s).reduce((a, n, i) => a + Math.max(0, n - count(s, i)), 0)
 export const damage = (s: State) => shortage(s) + threat(s) + Number(s.cash < fees(s))
@@ -170,7 +184,12 @@ export const buildCost = (s: State, i: number) => {
 }
 export const offer = (s: State) => {
   const t = s.step * 13 + 200,
-    who = rand(s, t, people.length)
+    candidate = rand(s, t, people.length)
+  const who = atCounter(s)
+    ? 0
+    : candidate === 0 && reserved(s)
+      ? 1 + rand(s, t + 5, people.length - 1)
+      : candidate
   const item = s.day === 1 && s.step < 2 ? s.step : rand(s, t + 1, 3)
   const qty = s.day > 2 && rand(s, t + 2, 100) < Math.min(65, 20 + s.day * 2) ? 2 : 1
   const price =
@@ -182,7 +201,10 @@ export const offer = (s: State) => {
       Number(s.rep >= 15) +
       3 * Number(s.district >= 5)) *
     qty
-  const odds = Math.min(95, 40 + rand(s, t + 3, 5) * 10 + 25 * Number(s.hired[2]) + 15 * perk(s, 8))
+  const odds = Math.min(
+    95,
+    40 + rand(s, t + 3, 5) * 10 + 25 * Number(s.hired[2]) + 15 * perk(s, 8) + favor(s, who),
+  )
   return { who, item, qty, price, odds, accept: rand(s, t + 4, 100) < odds, extra: 5 * qty }
 }
 export const trip = (s: State, i: number) => {
@@ -192,6 +214,7 @@ export const trip = (s: State, i: number) => {
     rand(s, 51 + i, 2) +
     perk(s, 1) +
     Number(i === 1 && sky(s) === 1) +
+    (i === 2 ? extraWater(s) : 0) +
     2 * Number(i > 0 && s.district >= [0, 3, 2, 4][i])
   const risk = 20 + rand(s, i + 63, 4) * 10 + Number(sky(s) === 3) * 20
   return {
@@ -267,6 +290,7 @@ function fill(s: State) {
 }
 function morning(s: State) {
   s.day++
+  visitMorning(s)
   s.income = s.sold = s.step = 0
   s.eventDone = s.cat = false
   s.visited = []
@@ -369,6 +393,10 @@ export function apply(prev: State, a: Action): State | null {
             msg = `售出 ${goods[item]} × ${qty}，钱币 +${pay}${!i ? '，口碑 +1' : ''}`
           }
         }
+        const kind =
+          i === 0 ? 'sale' : i === 1 ? (o.accept ? 'bargain' : 'tooDear') : i === 2 ? 'gift' : 'pass'
+        const delta = { sale: 1, bargain: 0, tooDear: -1, gift: 2, pass: 0 }[kind]
+        remember(s, o.who, kind, item, qty, delta)
         s.step++
         if (s.hired[0]) fill(s)
         break
@@ -395,8 +423,20 @@ export function apply(prev: State, a: Action): State | null {
         if (!s.hp) s.mode = 'lost'
         break
       }
+      case 'reply': {
+        const r = replies[i]
+        if (!s.street || !hasLetter(s) || !r || j !== s.day || count(s, 1) < r.cost) return null
+        use(s, 1, r.cost)
+        if (i === 0) s.bag[2] += 3
+        s.rep += r.rep
+        s.street.clock = { day: s.day, choice: i }
+        remember(s, 0, 'water', 1, r.cost, r.trust)
+        s.eventDone = true
+        msg = '老周借水 · ' + r.label + '。第 ' + (s.day + 2) + ' 天回访。'
+        break
+      }
       case 'event': {
-        if (s.eventDone) return null
+        if (s.eventDone || hasLetter(s)) return null
         const [, , result, from, cost, to, gain, rep] = story(s)
         if (from === 3 ? s.cash < cost : count(s, from) < cost) return null
         if (from === 3) s.cash -= cost

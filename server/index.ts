@@ -11,13 +11,15 @@ import {
 } from 'node:fs'
 import { WebSocketServer } from 'ws'
 import { Table } from './room.ts'
+import { startStreet } from '../src/street.ts'
 
-const port = Number(process.env.PORT || 4173),
-  host = process.env.HOST || '127.0.0.1'
+const stories = process.argv.includes('--stories')
+const port = stories ? 4175 : Number(process.env.PORT || 4173),
+  host = stories ? '127.0.0.1' : process.env.HOST || '127.0.0.1'
 const server = createServer((req, res) => {
   let path = (req.url || '/').split('?')[0]
   if (path === '/') path = '/index.html'
-  const file = 'dist' + path
+  const file = (stories ? 'dist-stories' : 'dist') + path
   if (
     !/^\/(assets\/)?[a-zA-Z0-9_-]+\.(html|js|css|png)$/.test(path) ||
     !existsSync(file) ||
@@ -98,6 +100,7 @@ rooms.on('connection', (ws, req) => {
         }
         table = tables.get(key) ?? new Table(JSON.parse(readFileSync(filename(), 'utf8')))
       }
+      if (stories) table.room.state = startStreet(table.room.state)
       tables.set(key, table)
       ws.send(JSON.stringify({ code: key }))
       table.enter(ws, msg.name, msg.token)

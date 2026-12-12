@@ -1,5 +1,6 @@
 import './style.css'
 import './storefront.css'
+import { atCounter, startStreet } from './street'
 import { art, installArt, rank, rankNames } from './art'
 import { Shop, startEngine, spawn } from './world'
 import { fresh, apply, offer, need, count, type State, type Action } from './rules'
@@ -133,7 +134,7 @@ function changed(next: State, type: string, mine: boolean, by = v.id) {
     v.modal = next.mode === 'open' ? 'report' : ''
   } else if (
     (type === 'deal' && (mine || v.modal === 'deal')) ||
-    (mine && ['cat', 'trip', 'event', 'place'].includes(type)) ||
+    (mine && ['cat', 'trip', 'event', 'reply', 'place'].includes(type)) ||
     (!mine &&
       ((v.modal === 'event' && next.eventDone) || (v.modal === 'visit' && next.visited.includes(v.where))))
   ) {
@@ -153,7 +154,7 @@ function changed(next: State, type: string, mine: boolean, by = v.id) {
   else if (next.mode === 'open' && v.modal !== 'report') notify(next.log[0])
 }
 function single(s: State) {
-  v.s = s
+  v.s = import.meta.env.MODE === 'stories' ? startStreet(s) : s
   v.id = 0
   v.code = ''
   v.peers = [{ id: 0, name: '店主', ...spawn(0) }]
@@ -301,6 +302,7 @@ function act(cmd: string) {
   }
   if (type === 'tab') {
     v.tab = i
+    el('panels').querySelector('.content')?.scrollTo(0, 0)
     render()
     return
   }
@@ -368,7 +370,7 @@ function act(cmd: string) {
     operate(
       type,
       val === undefined ? undefined : type === 'trip' ? v.where : i,
-      type === 'trip' ? i : type === 'deal' ? v.s?.step : undefined,
+      type === 'trip' ? i : type === 'deal' ? v.s?.step : type === 'reply' ? v.s?.day : undefined,
     )
     return
   }
@@ -377,6 +379,7 @@ function act(cmd: string) {
       o = offer(s)
     if (s.step >= s.total) return
     scene.go(904, 559)
+    if (atCounter(s)) return open('deal')
     if (s.shelf[o.item] < o.qty) {
       if (s.bag[o.item]) operate('stock', o.item)
       else open('deal')

@@ -115,7 +115,7 @@ export class Shop extends Phaser.Scene {
       now = this.time.now
     if (['stock', 'take', 'buy'].includes(type)) this.decor.fridgeAt = now
     if (
-      (served || ['buy', 'stock', 'take', 'trip', 'build', 'event', 'district'].includes(type)) &&
+      (served || ['buy', 'stock', 'take', 'trip', 'build', 'event', 'reply', 'district'].includes(type)) &&
       player
     ) {
       player.carryUntil = now + 980

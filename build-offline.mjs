@@ -1,7 +1,9 @@
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
-const html = readFileSync('dist/index.html', 'utf8')
-const js = readFileSync('dist/' + html.match(/src="([^"]+\.js)"/)[1], 'utf8')
-const css = readFileSync('dist/' + html.match(/href="([^"]+\.css)"/)[1], 'utf8')
+const stories = process.argv.includes('--stories')
+const dir = stories ? 'dist-stories/' : 'dist/'
+const html = readFileSync(dir + 'index.html', 'utf8')
+const js = readFileSync(dir + html.match(/src="([^"]+\.js)"/)[1], 'utf8')
+const css = readFileSync(dir + html.match(/href="([^"]+\.css)"/)[1], 'utf8')
 const art = Object.fromEntries(
   readdirSync('public')
     .filter((n) => n.endsWith('.png'))
@@ -19,4 +21,4 @@ const page = html
       `<script>window.SHOP_ART=${JSON.stringify(art)}</script><script type="module">/*${license}*/\n${js.replace(/<\/script/gi, '<\\/script')}</script>`,
   )
   .replace(/<link rel="stylesheet".*?>/, () => '<style>' + css + '</style>')
-writeFileSync('末日小卖部-单机版.html', page)
+writeFileSync(stories ? '末日小卖部-人情冷暖试玩.html' : '末日小卖部-单机版.html', page)
