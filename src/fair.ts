@@ -1,6 +1,7 @@
 import type { View } from './ui'
 import * as R from './rules'
 import * as G from './guild'
+import { canRescue } from './carnival'
 import * as W from './workshop'
 import { size, has } from './lanes'
 import { btn, box, icon } from './controls'
@@ -71,7 +72,7 @@ export function notice(s: R.State, night: boolean) {
       '去救急',
     )
   if (night && G.turn(s.day) === 5) {
-    if (R.damage(s) >= s.hp)
+    if (R.damage(s) >= s.hp && !canRescue(s))
       return strip('商会决胜夜 · 店况告急', '保住小店才会结算本轮。请在收摊前补足物资或修理。', 0, '看赛局')
     const n = G.leads(g.ours, G.projected(g))
     return (

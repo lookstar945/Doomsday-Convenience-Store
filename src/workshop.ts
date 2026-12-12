@@ -121,6 +121,7 @@ export type Workshop = {
   level: number
   firstMarket: number
   rushed: boolean
+  freeUsed?: boolean
 }
 export function begin(s: State, album?: Album): State {
   if (s.workshop || s.rail?.daily) return s
@@ -150,7 +151,7 @@ export function begin(s: State, album?: Album): State {
 export const unlocked = (s: State, i: number) =>
   !!recipes[i] && recipes[i].parts.every(([k]) => k < s.bag.length)
 export const limit = (w: Workshop) => 2 + Number(w.route === 1) + Number(w.level > 0)
-export const refund = (w: Workshop) => w.route === 1 && !w.used
+export const refund = (w: Workshop) => w.route === 1 && !w.used && !w.freeUsed
 export const orderNames = ['今日急单', '街坊拼单', '灯火夜市']
 export const festival = (w: Workshop) => w.stamps === (1 << recipes.length) - 1
 export const marked = (w: Workshop, i: number) => !!(w.stamps & (1 << i))
@@ -158,7 +159,8 @@ export const reserved = (w: Workshop, i: number) => w.ticket?.needs.find(([k]) =
 export const ready = (w: Workshop, t = w.ticket) => !!t?.needs.every(([i, n]) => w.stock[i] >= n)
 export const canChange = (s: State) =>
   s.day >= s.workshop!.switchDay &&
-  (s.workshop!.route < 0 || (!s.workshop!.used && !s.workshop!.revenue && !s.workshop!.ticket))
+  (s.workshop!.route < 0 ||
+    (!s.workshop!.used && !s.workshop!.freeUsed && !s.workshop!.revenue && !s.workshop!.ticket))
 export function promoted(s: State) {
   if (!s.workshop || s.day < s.workshop.firstMarket) return
   const count = s.bag.length
@@ -238,7 +240,8 @@ export const possible = (s: State, t: Ticket) => {
 export function closeDay(s: State) {
   const w = s.workshop
   if (!w) return ''
-  let report = w.used || w.revenue ? ` 工坊加工 ${w.used} 次，收入 ${w.revenue} 币（已计入总收入）。` : ''
+  const crafted = w.used + Number(!!w.freeUsed)
+  let report = crafted || w.revenue ? ` 工坊加工 ${crafted} 次，收入 ${w.revenue} 币（已计入总收入）。` : ''
   if (w.ticket && w.ticket.due <= s.day) {
     const loss = Math.min(2, s.rep)
     s.rep -= loss
@@ -257,6 +260,7 @@ export function morning(s: State) {
   w.used = w.revenue = 0
   w.today.fill(0)
   w.rushed = false
+  delete w.freeUsed
   if (w.level >= 2) supply(s)
 }
 function pay(s: State, n: number) {

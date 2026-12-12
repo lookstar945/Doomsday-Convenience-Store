@@ -9,6 +9,9 @@ import * as V from './voyage'
 import * as S from './seasons'
 import * as Atlas from './atlas'
 import * as Fair from './fair'
+import * as Festival from './festival'
+import * as F from './carnival'
+import { carnivalMode } from './art'
 import { premium } from './workshop'
 import { box, btn, icon, square } from './controls'
 export { btn, icon } from './controls'
@@ -37,6 +40,9 @@ export type View = {
   s?: R.State
   modal: string
   fromGuild?: boolean
+  sponsor?: number
+  counter?: number
+  offset: number
   zone: number
   pins: number
   recipe?: number
@@ -78,16 +84,16 @@ const isHost = (v: View) => !v.code || v.id === 0
 const weatherIcon = (s: R.State) => ['sun', 'rain', 'sun', 'wind', 'snow', 'rain', 'wind', 'snow'][R.sky(s)]
 export function title(v: View) {
   return `<div class="shade"></div><div class="title-tools">${tools()}</div>
- <main id="title"><div class="eyebrow"><i></i>${guildMode ? '灯 火 街　·　长 街 商 会' : voyageMode ? '灯 火 街　·　四 季 远 行' : workshopMode ? '灯 火 街　·　灯 火 工 坊' : expressMode ? '灯 火 街　·　雪 夜 专 列' : '灯 火 街 生 存 手 记'}<i></i></div>
- <h1>末日<em>小卖部</em></h1><p>${guildMode ? '三条街，五个夜晚，谁家最热闹？' : voyageMode ? '渡过桃溪，去山顶听一封信。' : workshopMode ? '灶上留一碗汤，街上多一盏灯。' : expressMode ? '留一盏灯，等最后一班车。' : '世界已经停摆，我的小店依然营业。'}</p>
+ <main id="title"><div class="eyebrow"><i></i>${carnivalMode ? '灯 火 街　·　灯 火 狂 欢 节' : guildMode ? '灯 火 街　·　长 街 商 会' : voyageMode ? '灯 火 街　·　四 季 远 行' : workshopMode ? '灯 火 街　·　灯 火 工 坊' : expressMode ? '灯 火 街　·　雪 夜 专 列' : '灯 火 街 生 存 手 记'}<i></i></div>
+ <h1>末日<em>小卖部</em></h1><p>${carnivalMode ? '今晚开摊，给整条街添一盏灯。' : guildMode ? '三条街，五个夜晚，谁家最热闹？' : voyageMode ? '渡过桃溪，去山顶听一封信。' : workshopMode ? '灶上留一碗汤，街上多一盏灯。' : expressMode ? '留一盏灯，等最后一班车。' : '世界已经停摆，我的小店依然营业。'}</p>
  <div class="menu">
  ${v.saved ? btn('continue', `继续营业 <small>第 ${v.saved.day} 天</small>`, 'play', 'gold') : ''}
  ${btn(v.saved ? 'confirmNew' : 'new', v.saved ? '新开一家店' : '开始营业', v.saved ? 'plus' : 'play', v.saved ? '' : 'gold')}
  ${expressMode ? btn('dailyMenu', '雪夜专列 <small>每日挑战</small>', 'train', 'winter') : ''}
  ${btn('lobby', '好友联机 <small>2–4 人</small>', 'users')}
  ${btn('help', '店主手册', 'book')}
- ${lanesMode && v.legacy && !v.saved ? btn('importStory', '复制 ' + (v.legacy.voyage ? '0.7' : v.legacy.workshop ? '0.6' : v.legacy.rail ? '0.5' : v.legacy.lanes ? '0.4' : '0.3') + ' 进度 <small>第 ' + v.legacy.day + ' 天</small>', 'save') : ''}
- </div></main><footer><span>${icon('save')} ${v.storage ? '本地存档' : '临时模式 · 无法保存'}</span><span>灯火街　/　${guildMode ? '长街商会 0.8 先行版' : voyageMode ? '四季远行 0.7 先行版' : workshopMode ? '灯火工坊 0.6 先行版' : expressMode ? '雪夜专列 0.5 先行版' : lanesMode ? '街巷寻宝 0.4 先行版' : streetMode ? '人情冷暖 0.3 先行版' : '试玩版 0.2'}</span></footer>`
+ ${lanesMode && v.legacy && !v.saved ? btn('importStory', '复制 ' + (v.legacy.guild ? '0.8' : v.legacy.voyage ? '0.7' : v.legacy.workshop ? '0.6' : v.legacy.rail ? '0.5' : v.legacy.lanes ? '0.4' : '0.3') + ' 进度 <small>第 ' + v.legacy.day + ' 天</small>', 'save') : ''}
+ </div></main><footer><span>${icon('save')} ${v.storage ? '本地存档' : '临时模式 · 无法保存'}</span><span>灯火街　/　${carnivalMode ? '灯火狂欢节 0.9 先行版' : guildMode ? '长街商会 0.8 先行版' : voyageMode ? '四季远行 0.7 先行版' : workshopMode ? '灯火工坊 0.6 先行版' : expressMode ? '雪夜专列 0.5 先行版' : lanesMode ? '街巷寻宝 0.4 先行版' : streetMode ? '人情冷暖 0.3 先行版' : '试玩版 0.2'}</span></footer>`
 }
 export function hud(v: View) {
   const s = v.s!
@@ -115,7 +121,7 @@ export function hud(v: View) {
    .map((g, i) => resource(R.icons[i], R.count(s, i), g))
    .join('')}${resource('heart', s.hp + '/6', '店况')}${resource('star', s.rep, '口碑')}</div>
  <div class="tools">${v.code ? btn('seats', v.peers.length + '/4', 'users', 'online') : ''}${sound()}${square('pause', 'pause', '暂停与存档')}</div></header>
- <div class="goalbar">${btn('journal', `<span>${rankNames[rank(s) - 1]}<small>店铺等级 ${rank(s)} / 5</small></span>`, 'lamp', 'mini shop-rank')}${Fair.badge(s)}${s.workshop ? Bazaar.badge(s) : btn('help', '手册', 'book', 'mini')}${Atlas.badge(s)}${storyButton(s)}${s.lanes ? btn('interior', '装修', 'furn1', 'mini decorate') + btn('album:0', '收藏', 'star', 'mini scrapbook') : ''}</div>
+ <div class="goalbar">${btn('journal', `<span>${rankNames[rank(s) - 1]}<small>店铺等级 ${rank(s)} / 5</small></span>`, 'lamp', 'mini shop-rank')}${Festival.badge(s)}${Fair.badge(s)}${s.workshop ? Bazaar.badge(s) : btn('help', '手册', 'book', 'mini')}${Atlas.badge(s)}${storyButton(s)}${s.lanes ? btn('interior', '装修', 'furn1', 'mini decorate') + btn('album:0', '收藏', 'star', 'mini scrapbook') : ''}</div>
  ${s.lanes ? streetNotice(v) : ''}
  <div class="foot">
  <div class="ribbon">${btn(primary, `<span>${s.step}/${s.total}</span> ${hint}${icon('right')}`, '', 'hint')}
@@ -496,6 +502,7 @@ export function modal(v: View): string {
     host = isHost(v)
   const end = btn('main', '返回主菜单', 'back')
   const person = `<label>店员昵称<input id="nick" maxlength="7" autocomplete="off" placeholder="最多 7 个字" value="${v.name}"></label>`
+  if (carnivalMode && (p === 'opening' || p === 'hostOpening')) return Festival.opening(p === 'hostOpening')
   if (expressMode && p === 'dailyMenu') return Rail.intro(v)
   if (expressMode && p === 'replaceDaily') return Rail.confirm()
   if (p === 'album' && lanesMode) return albumPanel(v)
@@ -505,19 +512,21 @@ export function modal(v: View): string {
       'users',
       !v.online
         ? note(
-            guildMode
-              ? '本机网页请运行「长街商会-启动游戏.cmd」。同网好友联机请运行「长街商会-局域网开店.cmd」。'
-              : voyageMode
-                ? '请运行「四季远行-启动游戏.cmd」打开本机网页。同网好友联机请运行「四季远行-局域网开店.cmd」。'
-                : workshopMode
-                  ? '这是离线单机版。请从「灯火工坊」网页开房，跨设备游玩请运行「灯火工坊-局域网开店.cmd」。'
-                  : expressMode
-                    ? '这是离线单机版。请从「雪夜专列」网页开房，跨设备游玩请运行「雪夜专列-局域网开店.cmd」。'
-                    : lanesMode
-                      ? '这是离线单机版。好友联机请打开街巷寻宝的 4176 端口试玩页。'
-                      : streetMode
-                        ? '单机文件仅供离线试玩。人情冷暖联机测试请打开本机的 4175 端口试玩页。'
-                        : '当前为离线文件。请双击项目中的「启动游戏.cmd」，从本地网页进入联机。',
+            carnivalMode
+              ? '本机网页请运行「灯火狂欢节-启动游戏.cmd」。同网好友联机请运行「灯火狂欢节-局域网开店.cmd」。'
+              : guildMode
+                ? '本机网页请运行「长街商会-启动游戏.cmd」。同网好友联机请运行「长街商会-局域网开店.cmd」。'
+                : voyageMode
+                  ? '请运行「四季远行-启动游戏.cmd」打开本机网页。同网好友联机请运行「四季远行-局域网开店.cmd」。'
+                  : workshopMode
+                    ? '这是离线单机版。请从「灯火工坊」网页开房，跨设备游玩请运行「灯火工坊-局域网开店.cmd」。'
+                    : expressMode
+                      ? '这是离线单机版。请从「雪夜专列」网页开房，跨设备游玩请运行「雪夜专列-局域网开店.cmd」。'
+                      : lanesMode
+                        ? '这是离线单机版。好友联机请打开街巷寻宝的 4176 端口试玩页。'
+                        : streetMode
+                          ? '单机文件仅供离线试玩。人情冷暖联机测试请打开本机的 4175 端口试玩页。'
+                          : '当前为离线文件。请双击项目中的「启动游戏.cmd」，从本地网页进入联机。',
           )
         : person +
             actions(
@@ -529,6 +538,7 @@ export function modal(v: View): string {
             note(
               '同一服务内可联机，最多 4 人。共享店铺、物资和资金，由房主收摊。联机进度单独保存在房间。',
             ) +
+            (carnivalMode ? note('庆典 · 房主开摊，全员可以分台配单或接力。') : '') +
             (guildMode ? note('商会 · 队友可以推荐街区、参与救急。房主决定每天的招式和百日心愿。') : '') +
             (workshopMode
               ? note('百日开店 · 房主决定工坊路线、扩建与接单，所有店员可一起备货交单。')
@@ -556,6 +566,7 @@ export function modal(v: View): string {
               '工坊',
               ...(voyageMode ? ['远行'] : []),
               ...(guildMode ? ['商会'] : []),
+              ...(carnivalMode ? ['庆典'] : []),
             ]
           : expressMode
             ? ['开张', '过夜', '成长', '操作', '街巷', '专列']
@@ -585,7 +596,12 @@ export function modal(v: View): string {
                 '每少一份必需品扣 1 店况，先扣仓库再扣货架。物资消耗每 14 天增加一档，最多增加 3 档。',
               ),
             ) +
-            row(desc('第 7 天有暴雨', '每逢第 7 天会有暴雨，额外损伤可用灯塔抵御。店况归零即结束。')) +
+            row(
+              desc(
+                '第 7 天有暴雨',
+                '每逢第 7 天会有暴雨，额外损伤可用灯塔抵御。没有守夜灯时，店况归零即结束。',
+              ),
+            ) +
             row(desc('建设和修理', '先消耗过夜物资，再收取设施产出。可在工作台用零件修复店面。')),
           note('攒足 35 币、5 个零件和 6 点口碑，修好第一层灯塔。守住 100 天后可以继续无尽模式。') +
             row(
@@ -618,7 +634,8 @@ export function modal(v: View): string {
                   (expressMode ? 'T 查看专列。' : '') +
                   (workshopMode ? 'B 打开工坊。' : '') +
                   (voyageMode ? 'G 查看远行、待回信件或谜底。' : '') +
-                  (guildMode ? 'H 打开商会。' : ''),
+                  (guildMode ? 'H 打开商会。' : '') +
+                  (carnivalMode ? 'F 打开庆典。' : ''),
               ),
             ) +
             row(desc('存档', '每次操作后自动保存。暂停菜单可另存一份单机备份。联机房间与单机互相独立。')) +
@@ -652,6 +669,7 @@ export function modal(v: View): string {
           Bazaar.guide(),
           Atlas.guide(),
           Fair.guide(),
+          Festival.guide(),
         ][v.tab] +
         actions(btn('close', v.s ? '回到店里' : '知道了', 'check', 'gold')),
     )
@@ -723,6 +741,7 @@ export function modal(v: View): string {
             '口碑 ' + s.rep + '　灯塔 ' + s.levels[4] + '/3　' + s.log[0],
           ),
         ) +
+        Festival.result(s) +
         Fair.result(s) +
         Atlas.result(s) +
         Bazaar.history(s) +
@@ -739,6 +758,8 @@ export function modal(v: View): string {
     )
   }
   switch (p) {
+    case 'festival':
+      return s.carnival ? Festival.panel(v) : ''
     case 'guild':
       return s.guild ? Fair.panel(v) : ''
     case 'voyage':
@@ -1149,6 +1170,7 @@ export function modal(v: View): string {
             )
             .join('') +
           (R.fees(s) ? row('伙计工资', amount(3, R.fees(s)), s.cash < R.fees(s) ? 'danger' : '') : '') +
+          Festival.notice(s, true) +
           Fair.notice(s, true) +
           Atlas.warn(s) +
           Bazaar.deadline(s) +
@@ -1168,7 +1190,9 @@ export function modal(v: View): string {
               : '') +
           note(
             (damage >= s.hp
-              ? '店况将归零，这次经营会结束。'
+              ? F.canRescue(s)
+                ? '守夜灯将自动消耗一次，保住小店。'
+                : '店况将归零，这次经营会结束。'
               : damage
                 ? '今晚店况 −' + damage + '，还可返回补充物资或修理。'
                 : '物资足够，今晚可以安心休息。') +
@@ -1180,7 +1204,7 @@ export function modal(v: View): string {
             back(),
             btn(
               'night:0',
-              host ? (damage >= s.hp ? '确认结束' : '确认过夜') : '等待房主',
+              host ? (damage >= s.hp && !F.canRescue(s) ? '确认结束' : '确认过夜') : '等待房主',
               'moon',
               'gold',
               !host,
@@ -1193,6 +1217,7 @@ export function modal(v: View): string {
         day(s.day) + ' · ' + R.weather[R.sky(s)],
         weatherIcon(s),
         note(s.report) +
+          Festival.notice(s, false) +
           Fair.notice(s, false) +
           Atlas.news(s) +
           Bazaar.news(s) +
@@ -1455,7 +1480,7 @@ export function fieldHud(v: View) {
     .join('、')
   return `<div class="lane-top panel trail">${btn('abandon', '返回', 'back')}<strong>${R.places[run.place]}</strong><span>${icon('bolt')}剩 ${s.energy} 次</span></div>
  <div class="field-base panel"><b>${icon(R.icons[t.item])}基础收获</b> ${prize}${sharing ? '<small>队友在场，只能结算一次</small>' : ''}${q ? '<small>带回时办妥「' + q.title + '」</small>' : ''}</div>
- <div class="lane-dock panel"><div class="lane-status ${L.has(run.mask, 4) ? 'warn' : ''}">${L.has(run.mask, 4) ? '冒险箱有 ' + t.risk + '% 概率落空，店况 −1' + (s.hp === 1 ? '，可能结束本局' : '，其余收获保留') : full ? '背包已满，点背包里的物品可放回' : '<span class="desktop-hint">点物品走近拾取，或用方向键移动、E 拾取</span><span class="touch-hint">轻点物品拾取，再点背包可放回</span>'}</div>
+ <div class="lane-dock panel"><div class="lane-status ${L.has(run.mask, 4) ? 'warn' : ''}">${L.has(run.mask, 4) ? '冒险箱有 ' + t.risk + '% 概率落空，店况 −1' + (s.hp === 1 ? (F.canRescue(s) ? '，会消耗守夜灯' : '，可能结束本局') : '，其余收获保留') : full ? '背包已满，点背包里的物品可放回' : '<span class="desktop-hint">点物品走近拾取，或用方向键移动、E 拾取</span><span class="touch-hint">轻点物品拾取，再点背包可放回</span>'}</div>
  <div class="lane-controls"><b>${icon('bag')}背包 ${selected.length}/${cap}</b><div class="pack">${Array.from(
    { length: cap },
    (_, k) => {

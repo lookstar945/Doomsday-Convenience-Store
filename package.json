@@ -28,6 +28,10 @@
     "start:guild": "tsx server/index.ts --guild",
     "lan:guild": "tsx server/index.ts --guild --lan",
     "test:guild": "node tests/guild.mjs",
+    "build:carnival": "tsc --noEmit && vite build --mode carnival --outDir dist-carnival && node build-offline.mjs --carnival",
+    "start:carnival": "tsx server/index.ts --carnival",
+    "lan:carnival": "tsx server/index.ts --carnival --lan",
+    "test:carnival": "node tests/carnival.mjs",
     "test": "tsx --test tests/*.test.ts",
     "start": "tsx server/index.ts"
   },

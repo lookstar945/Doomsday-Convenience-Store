@@ -2,11 +2,15 @@ import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 import { mkdirSync } from 'node:fs'
-const url = 'http://127.0.0.1:4184/'
+const carnival = process.argv.includes('--carnival')
+const url = carnival ? 'http://127.0.0.1:4186/' : 'http://127.0.0.1:4184/'
+const prefix = carnival ? 'dhs9:' : 'dhs8:'
 const desktop = { width: 1360, height: 768 },
   phone = { width: 375, height: 812 },
   wide = { width: 844, height: 390 }
-const offline = pathToFileURL('末日小卖部-长街商会试玩.html').href
+const offline = pathToFileURL(
+  carnival ? '末日小卖部-灯火狂欢节试玩.html' : '末日小卖部-长街商会试玩.html',
+).href
 const browser = await chromium.launch(),
   errors = []
 mkdirSync('test-results', { recursive: true })
@@ -26,12 +30,19 @@ const open = async (where = url, viewport = desktop) => {
   return page
 }
 const el = (p, id, root = '') => p.locator(root + ' [data-a="' + id + '"]').first()
-const go = (p, id, root) => el(p, id, root).click()
-const key = (p, id = 'auto') => p.evaluate((k) => JSON.parse(localStorage.getItem('dhs8:' + k)), id)
+const go = async (p, id, root) => {
+  await el(p, id, root).click()
+  if (carnival && id === 'new') await el(p, 'startStore:1').click()
+  if (carnival && id === 'create') await el(p, 'hostStore:1').click()
+}
+const key = (p, id = 'auto') => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), prefix + id)
 const close = (p) => go(p, 'close', '#panels')
 async function snap(p, name) {
   await p.waitForTimeout(250)
-  await p.screenshot({ path: 'test-results/guild-' + name + '.jpg', quality: 94 })
+  await p.screenshot({
+    path: (carnival ? 'test-results/carnival-guild-' : 'test-results/guild-') + name + '.jpg',
+    quality: 94,
+  })
   const problem = await p
     .locator(
       '.content,.g-duel,.g-price,.guild-panel,.g-duels,.g-moves,.g-play,.g-wish,.g-history,.g-rule,.g-marquee,.g-aid,.duty-tags,.menu,.stats,.goalbar,.content .tabs,.find-mark,.lane-dock,.destination,.encounter-choices',
@@ -58,7 +69,7 @@ async function night(p) {
   if ((await key(p)).mode === 'perk') await p.locator('#panels [data-a^="perk:"]').first().click()
 }
 async function loadCampaign(p, s) {
-  await p.evaluate((s) => localStorage.setItem('dhs8:auto', JSON.stringify(s)), s)
+  await p.evaluate(([s, name]) => localStorage.setItem(name, JSON.stringify(s)), [s, prefix + 'auto'])
   await p.reload()
   await go(p, 'continue')
 }

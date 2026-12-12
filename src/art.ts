@@ -3,7 +3,8 @@ import { routes } from './lanes'
 import type { State } from './rules'
 export type Sheet = keyof typeof atlas
 import * as V from './voyage'
-export const guildMode = import.meta.env.MODE === 'guild'
+export const carnivalMode = import.meta.env.MODE === 'carnival'
+export const guildMode = carnivalMode || import.meta.env.MODE === 'guild'
 export const voyageMode = guildMode || import.meta.env.MODE === 'voyage'
 export const workshopMode = voyageMode || import.meta.env.MODE === 'workshop'
 export const expressMode = workshopMode || import.meta.env.MODE === 'express'
@@ -13,6 +14,7 @@ const atlases = (Object.keys(atlas) as Sheet[]).filter((k) =>
 )
 export const pictures = [
   'title',
+  ...(carnivalMode ? ['carnival', 'fete', 'annex'] : []),
   ...(guildMode ? ['guild', 'shops'] : []),
   ...(voyageMode ? ['voyage', ...V.places.map((p) => p.scene)] : []),
   ...(workshopMode ? ['workshop'] : []),

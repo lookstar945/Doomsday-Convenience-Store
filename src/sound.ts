@@ -41,7 +41,15 @@ export function mute() {
 }
 let radioUntil = 0
 export function play(type = 'click') {
-  if (type === 'compete' || type === 'guildAid' || type === 'future') {
+  if (['openFete', 'cashFete', 'talent', 'extend', 'relight'].includes(type)) {
+    const sequence = type === 'cashFete' ? [12, 19, 21, 24, 28, 31, 36] : [7, 12, 16, 19, 24]
+    sequence.forEach((p, i) => note(p, 0.43, 0.043, i * 0.084, 'triangle'))
+  } else if (type === 'mix' || type === 'mismatch')
+    note(type === 'mix' ? 21 : 0, 0.16, 0.039, 0, 'triangle')
+  else if (type === 'completeOrder') {
+    note(19, 0.21, 0.05)
+    note(26, 0.29, 0.04, 0.08)
+  } else if (type === 'compete' || type === 'guildAid' || type === 'future') {
     const melody =
       type === 'guildAid' ? [7, 14, 16, 19] : type === 'future' ? [12, 16, 19, 21, 24, 31] : [12, 19, 24]
     melody.forEach((n, i) => note(n, 0.52, 0.047, i * 0.095, 'triangle'))

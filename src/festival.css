@@ -1,0 +1,1154 @@
+/* Lantern market, recipe slips and the new shopfronts */
+.fe-badge .ico.tile {
+  width: 1.87em;
+  height: 1.87em;
+  margin: -0.23em -0.1em;
+}
+#game .festival.popup {
+  width: min(95vw, 51em);
+  font-size: clamp(13px, min(1.25vw, 2.06vh), 18px);
+  max-height: 94dvh;
+}
+#game .festival .content {
+  padding: 0.85em 1.14em 1.14em;
+}
+.festival .head {
+  padding: 0.43em 1em 0.56em;
+}
+.festival .head h2.mill-feedback {
+  font-size: 1em;
+  color: #ffd58a;
+  line-height: 1.38;
+  letter-spacing: 0;
+}
+.festival .tabs {
+  margin-bottom: 0.76em;
+  gap: 0.22em;
+}
+.festival .tabs button {
+  letter-spacing: 0.1em;
+}
+.festival small {
+  display: block;
+  line-height: 1.55;
+  color: inherit;
+}
+.festival em {
+  font-style: normal;
+}
+.festival button {
+  min-width: 0;
+  white-space: normal;
+}
+.festival .fe-note {
+  font-size: 0.92em;
+  margin: 0.83em 0.2em 0;
+  color: #71442c;
+}
+.fe-scene,
+.fe-field,
+.fe-high > div {
+  position: relative;
+  isolation: isolate;
+  border: 2px solid #60311f;
+  border-radius: 8px;
+  background-size: 100% 400%;
+  color: #fff0b9;
+  background-color: #1a1533;
+  box-shadow:
+    0 2px #fff2c4,
+    inset 0 0 0 2px #ffc87065;
+  overflow: hidden;
+}
+.fe-scene {
+  display: flex;
+  align-items: flex-end;
+  padding: 1.25em 1.48em;
+  aspect-ratio: 4;
+}
+.fe-scene:before,
+.fe-high > div:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(50deg, #0e1127fa 3%, #111027a8 36%, transparent 78%);
+}
+.fe-scene small,
+.fe-scene strong,
+.fe-scene span {
+  display: block;
+  text-shadow:
+    0 2px #180b16,
+    0 0 8px #060a1b;
+}
+.fe-scene small {
+  font-weight: bold;
+  letter-spacing: 0.14em;
+  color: #ffda85;
+  font-size: 0.96em;
+}
+.fe-scene strong {
+  font-size: 2em;
+  letter-spacing: 0.11em;
+  color: #fff0b8;
+  margin: 0.03em 0 0.2em;
+}
+.fe-scene span {
+  font-size: 0.96em;
+  line-height: 1.55;
+  color: #fff7e9;
+}
+.fe-guest {
+  align-items: center;
+  gap: 1.22em;
+}
+.fe-guest .portrait.tile {
+  background: none;
+  box-shadow: none;
+  border: 0;
+  width: 8.6em;
+  height: 9.7em;
+  filter: drop-shadow(0 2px 2px #120914);
+}
+.fe-guest span {
+  max-width: 27em;
+}
+.fe-guest:before {
+  background: linear-gradient(90deg, #121123bf, #121123cc 46%, #12112330);
+}
+.fe-summary,
+.fe-summary span,
+.fe-prize,
+.fe-bar,
+.fe-client,
+.fe-race,
+.fe-streak,
+.fe-items,
+.fe-price,
+.fe-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.68em;
+}
+.fe-summary {
+  margin: 1em 0.32em;
+  justify-content: space-around;
+}
+.fe-summary span {
+  font-weight: bold;
+  gap: 0.42em;
+}
+.fe-summary .ico.tile {
+  width: 2.1em;
+  height: 2.1em;
+}
+.fe-prize,
+.fe-ledger,
+.fe-wing {
+  padding: 1em 1.1em;
+  background: linear-gradient(120deg, #fffbeb, #ffedc8);
+  border: 1px solid #af693c;
+  box-shadow:
+    inset 0 0 0 2px #fffae7,
+    inset 0 0 0 4px #eec789,
+    0 2px #ac6e3f7a;
+  border-radius: 7px;
+  margin-top: 0.92em;
+}
+.fe-prize {
+  justify-content: flex-start;
+  gap: 1em;
+}
+.fe-prize > .ico,
+.fe-prize > .portrait.tile {
+  height: 3.42em;
+  width: 3.42em;
+}
+.fe-prize b,
+.fe-prize strong {
+  color: #21534b;
+  font-size: 1.08em;
+}
+.fe-prize small {
+  font-size: 0.92em;
+  margin-top: 0.24em;
+}
+.fe-prize button {
+  margin-left: auto;
+  flex: none;
+}
+.fe-paths,
+.fe-choices,
+.fe-buttons,
+.fe-high,
+.fe-wings,
+.fe-cards,
+.fe-keys,
+.fe-queue {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1em;
+  margin: 1.1em 0.18em 0.4em;
+}
+#game .fe-mode {
+  padding: 1.04em 0.84em;
+  gap: 0.7em;
+  justify-content: flex-start;
+  text-align: left;
+}
+.fe-mode > span {
+  flex: 1;
+}
+.fe-mode b {
+  font-size: 1.1em;
+}
+.fe-mode em {
+  font-size: 0.74em;
+  letter-spacing: 0.07em;
+  color: #ffe5a3;
+  border: 1px solid #eebb765e;
+  padding: 0.14em 0.3em;
+  border-radius: 3px;
+}
+.fe-mode small,
+.fe-choices small,
+.fe-cards small {
+  font-weight: normal;
+  margin-top: 0.52em;
+  font-size: 0.91em;
+  letter-spacing: 0.01em;
+}
+.fe-mode > .ico.tile {
+  width: 2.77em;
+  height: 2.77em;
+}
+.fe-choices button {
+  flex-direction: column;
+  gap: 0.15em;
+  padding: 1em;
+}
+.fe-choices b {
+  font-size: 1.12em;
+}
+.fe-choices em {
+  font-size: 0.9em;
+}
+.fe-buttons button {
+  min-height: 3.25em;
+}
+.fe-buttons .ico.tile {
+  width: 2.14em;
+  height: 2.14em;
+}
+.fe-bar {
+  margin: 0.54em 0.17em;
+}
+.fe-bar button {
+  padding: 0.48em 0.82em;
+  font-size: 0.9em;
+}
+.fe-cards,
+.fe-wings,
+.fe-keys {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.fe-cards button {
+  flex-direction: column;
+  padding: 0.86em 0.55em;
+  gap: 0.45em;
+}
+.fe-cards button > .ico.tile {
+  width: 3em;
+  height: 3em;
+}
+.fe-school {
+  display: grid;
+  grid-template-columns: 2.4em 5.33em 4em 1fr;
+  align-items: center;
+  gap: 0.66em;
+  padding: 0.61em 0;
+  border-bottom: 1px dashed #a961398c;
+}
+.fe-school:last-child {
+  border: 0;
+}
+.fe-school > .ico.tile {
+  height: 2.3em;
+  width: 2.3em;
+}
+.fe-school small {
+  display: inline;
+  font-size: 0.88em;
+}
+.fe-school small + small:before {
+  content: ' / ';
+  color: #b28356;
+}
+.fe-dots {
+  color: #b44723;
+}
+.fe-has {
+  color: #156659 !important;
+  font-weight: bold;
+}
+.fe-wings {
+  margin: 0.86em 0 0.1em;
+  gap: 0.75em;
+}
+.fe-wing {
+  margin: 0;
+  padding: 0.28em;
+  display: flex;
+  flex-direction: column;
+}
+.fe-wing > div:last-child {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.67em;
+  padding: 0.69em;
+}
+.fe-place {
+  position: relative;
+  aspect-ratio: 1/1.13;
+  background-size: 300% auto;
+  display: flex;
+  align-items: flex-end;
+  padding: 0.72em 0.81em;
+  border-radius: 5px;
+  background-color: #352231;
+  box-shadow: inset 0 -3.3em 1.8em -1.3em #110b18;
+}
+.fe-place:not(.fe-lit) {
+  filter: saturate(0.6);
+}
+.fe-place b {
+  color: #fff1bf;
+  font-size: 1.1em;
+  text-shadow: 0 2px #170c16;
+}
+.fe-wing small {
+  padding: 0.1em 0;
+  font-size: 0.86em;
+}
+.fe-price {
+  margin-top: auto;
+  justify-content: center;
+  gap: 0.35em;
+  font-size: 0.96em;
+}
+.fe-price .ico.tile {
+  height: 1.61em;
+  width: 1.61em;
+}
+.fe-wing button {
+  font-size: 0.94em;
+  padding: 0.58em;
+}
+.fe-wing button:disabled,
+.fe-choices button:disabled,
+.fe-prize button:disabled {
+  opacity: 0.78;
+}
+.fe-high {
+  gap: 0.6em;
+  margin-inline: 0;
+}
+.fe-high > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 4.4em;
+  background-size: 100% 400%;
+  padding: 0.93em;
+  text-shadow: 0 2px 2px #211124;
+}
+.fe-high > div:before {
+  background: #140e2794;
+}
+.fe-high strong {
+  color: #ffdc7f;
+}
+.fe-ledger > .fe-bar {
+  font-size: 0.9em;
+  padding-top: 0.49em;
+  border-top: 1px dashed #b67b4c;
+}
+.fe-race {
+  font-weight: bold;
+  margin: 0.55em 0.23em;
+  color: #824125;
+}
+.fe-race span {
+  min-width: 6em;
+}
+.fe-race span:last-child {
+  text-align: right;
+}
+.fe-race strong {
+  font-size: 1.32em;
+  color: #843321;
+  letter-spacing: 0.15em;
+}
+.fe-red,
+.fe-race span.low {
+  color: #b8261e;
+}
+.fe-field {
+  background-size: auto 400%;
+  background-repeat: no-repeat;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 17.9em;
+  padding: 1em;
+}
+.fe-streak {
+  color: #ffe9af;
+  text-shadow: 0 2px #160b1a;
+  background: #100d25d9;
+  border: 1px solid #ffc46f7a;
+  border-radius: 5px;
+  padding: 0.57em 0.87em;
+  font-size: 0.95em;
+}
+.fe-queue {
+  margin: 3em 0.05em 0.2em;
+  gap: 0.78em;
+}
+.fe-ticket,
+.fe-empty {
+  display: flex;
+  flex-direction: column;
+  min-height: 6.8em;
+  justify-content: center;
+}
+.fe-empty {
+  color: #ffdfa2;
+  background: #150c23b5;
+  border-radius: 0.5em;
+}
+#game button.fe-ticket {
+  background: linear-gradient(#fff4cf, #ffdd93);
+  text-shadow: none;
+  color: #4b291b;
+  padding: 0.58em 0.73em;
+  gap: 0.5em;
+  border: 2px solid #966039;
+  box-shadow:
+    0 2px #431816,
+    0 3px 12px #30101a91;
+}
+#game button.fe-ticket.chosen {
+  border-color: #ffdc54;
+  box-shadow:
+    0 0 0 3px #c64520,
+    0 0 0 5px #ffe08a,
+    0 0 1.2em #fd902c;
+  background: linear-gradient(#fffcea, #ffe6a6);
+}
+.fe-client {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 0.68em;
+}
+.fe-client > .portrait.tile {
+  width: 2.96em;
+  height: 2.96em;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.fe-client em {
+  margin-left: auto;
+  border-radius: 4px;
+  background: #783328;
+  color: #fff3bd;
+  font-size: 0.82em;
+  padding: 0.21em 0.52em;
+}
+.chosen .fe-client em {
+  background: #146455;
+}
+.fe-items {
+  justify-content: center;
+  gap: 0.51em;
+  width: 100%;
+}
+.fe-items > i {
+  position: relative;
+  font-style: normal;
+  border: 1px solid #bf8c56;
+  border-radius: 5px;
+  width: 3em;
+  height: 3em;
+  background: #fce7b3;
+  display: grid;
+  place-items: center;
+}
+.fe-items > i > .ico.tile {
+  height: 2.35em;
+  width: 2.35em;
+}
+.fe-items .picked {
+  opacity: 0.58;
+  background: #bcdfaf;
+}
+.fe-items .picked:after {
+  content: '✓';
+  position: absolute;
+  color: #00462e;
+  background: #a4ffc3da;
+  inset: 0;
+  font-size: 1.55em;
+  display: grid;
+  place-items: center;
+}
+.fe-items .next {
+  background: #fffbe5;
+  border: 2px solid #d04716;
+  box-shadow: 0 0 0 2px #ffbb37;
+}
+.fe-items em {
+  position: absolute;
+  right: -0.32em;
+  bottom: -0.15em;
+  background: #482225;
+  border-radius: 50%;
+  color: #fff9c6;
+  font-size: 0.78em;
+  width: 1.25em;
+}
+.fe-progress {
+  position: relative;
+  background: #7a4028;
+  border-radius: 6px;
+  margin: 0.76em 0.11em;
+  height: 0.58em;
+  box-shadow: 0 1px #fff4d4;
+}
+.fe-progress i {
+  display: block;
+  background: linear-gradient(90deg, #178573, #6fcb6c);
+  height: 100%;
+  border-radius: 6px;
+}
+.fe-progress b {
+  position: absolute;
+  top: -0.26em;
+  height: 1.1em;
+  width: 0.3em;
+  background: #ffcf5d;
+  border: 1px solid #884c28;
+}
+.fe-hint {
+  margin: 0.85em 0.17em;
+  color: #6f4327;
+}
+.fe-hint b {
+  color: #236355;
+}
+.fe-keys {
+  margin-top: 0.77em;
+}
+#game button.fe-key {
+  padding: 0.81em 0.6em;
+  background: linear-gradient(155deg, #87332a, #471923);
+}
+#game button.fe-k1 {
+  background: linear-gradient(155deg, #226a64, #173b45);
+}
+#game button.fe-k2 {
+  background: linear-gradient(155deg, #595695, #30233d);
+}
+.fe-key > .ico.tile {
+  height: 3em;
+  width: 3em;
+}
+.fe-key b {
+  font-size: 1.13em;
+}
+.fe-key kbd {
+  position: static;
+  display: grid;
+  place-items: center;
+  background: #20182c8a;
+  border-radius: 0.3em;
+  padding: 0.18em 0.47em;
+  color: #fff1c4;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fe-scene {
+    animation: unveil 0.3s ease-out;
+  }
+  @keyframes unveil {
+    from {
+      opacity: 0.62;
+      transform: translateY(2px);
+    }
+  }
+  .fe-items .next {
+    animation: gleam 1.5s ease-in-out infinite alternate;
+  }
+  @keyframes gleam {
+    to {
+      box-shadow:
+        0 0 0 2px #ffcd52,
+        0 0 12px 3px #ffa425;
+    }
+  }
+}
+#game .festival .jade {
+  background: linear-gradient(160deg, #2b7363, #103d43);
+  border-color: #efc471;
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  #game.has-fete .goalbar .mini {
+    padding-inline: 0.3em;
+    letter-spacing: 0;
+    gap: 0.12em;
+  }
+  #game.has-fete .goalbar .mini > .ico {
+    display: none;
+  }
+  #game.has-fete .goalbar .shop-rank {
+    display: none;
+  }
+  #game .festival.popup {
+    font-size: 13px;
+  }
+  #game .festival .content {
+    padding: 0.75em 0.86em 0.98em;
+  }
+  .festival .head h2 {
+    font-size: 1.15em;
+    letter-spacing: 0.02em;
+  }
+  .festival .tabs button {
+    padding-inline: 0.12em;
+    font-size: 1em;
+    letter-spacing: 0;
+  }
+  .fe-scene {
+    padding: 0.88em 1.04em;
+    aspect-ratio: auto;
+    min-height: 10.4em;
+    background-size: auto 400%;
+  }
+  .fe-scene strong {
+    font-size: 1.56em;
+  }
+  .fe-guest {
+    gap: 0.5em;
+    min-height: 12em;
+  }
+  .fe-guest .portrait.tile {
+    width: 4.9em;
+    height: 8em;
+  }
+  .fe-summary {
+    gap: 0.2em;
+    font-size: 0.9em;
+    margin: 0.84em 0;
+  }
+  .fe-summary span {
+    gap: 0.17em;
+  }
+  .fe-summary .ico.tile {
+    width: 1.45em;
+    height: 1.45em;
+  }
+  .fe-prize {
+    gap: 0.75em;
+    padding: 0.91em;
+  }
+  .fe-prize small {
+    font-size: 0.9em;
+  }
+  .fe-prize button {
+    font-size: 0.92em;
+    padding: 0.67em 0.5em;
+  }
+  .fe-prize > .ico,
+  .fe-prize > .portrait.tile {
+    width: 2.62em;
+    height: 2.62em;
+  }
+  .fe-paths,
+  .fe-cards,
+  .fe-wings {
+    grid-template-columns: 1fr;
+    gap: 0.83em;
+  }
+  #game .fe-mode {
+    padding: 0.65em 0.71em;
+  }
+  .fe-mode small,
+  .fe-cards small {
+    margin-top: 0.24em;
+  }
+  .fe-buttons,
+  .fe-choices,
+  .fe-keys {
+    gap: 0.77em;
+  }
+  .fe-buttons button,
+  .fe-choices button {
+    padding: 0.73em 0.33em;
+  }
+  .fe-buttons .ico.tile {
+    display: none;
+  }
+  .fe-cards button {
+    flex-direction: row;
+    justify-content: flex-start;
+    text-align: left;
+    gap: 0.74em;
+    padding: 0.54em 0.71em;
+  }
+  .fe-cards button > .ico.tile {
+    width: 2.44em;
+    height: 2.44em;
+  }
+  .fe-ledger {
+    padding: 0.76em;
+  }
+  .fe-school {
+    grid-template-columns: 1.7em 4.67em 1fr;
+    gap: 0.45em;
+  }
+  .fe-school .ico.tile {
+    width: 1.6em;
+    height: 1.6em;
+  }
+  .fe-school > span:last-child {
+    grid-column: 1/-1;
+  }
+  .fe-wing {
+    display: grid;
+    grid-template-columns: 36% 1fr;
+    gap: 0.2em;
+  }
+  .fe-wing > div:last-child {
+    padding: 0.52em;
+    gap: 0.47em;
+  }
+  .fe-place {
+    aspect-ratio: auto;
+    background-size: auto 100%;
+    padding: 0.5em;
+  }
+  .fe-place b {
+    font-size: 0.98em;
+  }
+  .fe-high > div {
+    flex-direction: column;
+    gap: 0.25em;
+    padding: 0.6em 0.25em;
+    background-size: auto 400%;
+  }
+  .fe-race {
+    font-size: 0.94em;
+  }
+  .fe-race strong {
+    letter-spacing: 0;
+  }
+  .fe-race span {
+    min-width: 4em;
+  }
+  .fe-field {
+    padding: 0.67em;
+    min-height: 16.4em;
+  }
+  .fe-streak {
+    font-size: 0.88em;
+    padding: 0.5em;
+    gap: 0.22em;
+  }
+  .fe-queue {
+    margin-block: 3.4em 0.25em;
+    gap: 0.85em;
+  }
+  .fe-queue.q3,
+  .fe-queue.q4 {
+    margin-top: 1.25em;
+  }
+  .fe-client {
+    justify-content: center;
+    gap: 0.22em;
+    flex-wrap: wrap;
+  }
+  .fe-client b {
+    display: none;
+  }
+  .fe-client em {
+    margin-left: 0.15em;
+  }
+  #game button.fe-ticket {
+    padding: 0.39em 0.23em;
+    min-height: 6em;
+  }
+  .fe-items {
+    gap: 0.3em;
+    flex-wrap: wrap;
+  }
+  .fe-items > i {
+    height: 1.96em;
+    width: 1.96em;
+  }
+  .fe-items > i > .ico.tile {
+    height: 1.68em;
+    width: 1.68em;
+  }
+  .fe-items em {
+    font-size: 0.71em;
+  }
+  .fe-items .next {
+    border-width: 1px;
+  }
+  .fe-key kbd {
+    display: none;
+  }
+  #game button.fe-key {
+    flex-direction: column;
+    padding: 0.61em 0.24em;
+    gap: 0.23em;
+  }
+  .fe-key > .ico.tile {
+    height: 2.5em;
+    width: 2.5em;
+  }
+  .fe-key b {
+    font-size: 1em;
+  }
+  .fe-hint {
+    font-size: 0.91em;
+  }
+}
+@media (max-width: 360px) and (orientation: portrait) {
+  #game .festival.popup {
+    font-size: 12px;
+  }
+  #game.has-fete .goalbar .mini {
+    font-size: 10px;
+    padding-inline: 0.25em;
+  }
+  .fe-summary span .ico.tile {
+    display: none;
+  }
+  .fe-items > i {
+    height: 1.72em;
+    width: 1.72em;
+  }
+  .fe-items > i > .ico.tile {
+    height: 1.43em;
+    width: 1.43em;
+  }
+  .fe-queue.q3,
+  .fe-queue.q4 {
+    margin-top: 0.77em;
+  }
+  .fe-scene {
+    min-height: 8.7em;
+  }
+  .fe-client > .portrait.tile {
+    width: 2.5em;
+    height: 2.5em;
+  }
+  .fe-guest {
+    padding-inline: 0.7em;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  #game .festival.popup {
+    font-size: 12px;
+  }
+  #game .festival .content {
+    padding: 0.45em 0.92em 0.66em;
+  }
+  .festival .head {
+    padding: 0.2em 0.9em 0.3em;
+  }
+  .festival .tabs {
+    margin-bottom: 0.4em;
+  }
+  .festival .tabs button {
+    padding-block: 0.35em;
+  }
+  .fe-scene {
+    aspect-ratio: auto;
+    min-height: 5.8em;
+    padding: 0.5em 1em;
+  }
+  .fe-scene strong {
+    font-size: 1.27em;
+    margin: 0.02em 0;
+  }
+  .fe-guest .portrait.tile {
+    width: 5.3em;
+    height: 6.2em;
+  }
+  .fe-paths,
+  .fe-cards,
+  .fe-buttons,
+  .fe-choices {
+    margin-top: 0.76em;
+    gap: 0.71em;
+  }
+  #game .fe-mode {
+    padding: 0.57em;
+  }
+  .fe-mode small {
+    margin-top: 0.21em;
+  }
+  .fe-summary,
+  .fe-bar,
+  .fe-race {
+    margin: 0.36em 0.1em;
+  }
+  .fe-prize {
+    margin-top: 0.47em;
+    padding: 0.58em 0.94em;
+  }
+  .fe-prize > .ico,
+  .fe-prize > .portrait.tile {
+    width: 2.8em;
+    height: 2.8em;
+  }
+  .fe-prize small {
+    margin-top: 0.08em;
+  }
+  .fe-buttons button {
+    min-height: auto;
+    padding: 0.48em;
+  }
+  .festival .fe-note {
+    font-size: 0.86em;
+    margin-top: 0.46em;
+  }
+  .fe-race strong {
+    font-size: 1.14em;
+  }
+  .fe-field {
+    min-height: 9em;
+    padding: 0.57em 0.83em;
+    background-size: 100% 400%;
+  }
+  .fe-queue,
+  .fe-queue.q3,
+  .fe-queue.q4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75em;
+    margin-top: 0.75em;
+  }
+  .fe-streak {
+    padding: 0.3em 0.77em;
+  }
+  #game button.fe-ticket,
+  .fe-empty {
+    min-height: 2.86em;
+    flex-direction: row;
+    padding: 0.23em 0.34em;
+  }
+  .fe-client em {
+    font-size: 0.83em;
+    margin-left: 0.11em;
+  }
+  .fe-client {
+    justify-content: flex-start;
+    gap: 0.3em;
+    width: auto;
+    flex: none;
+  }
+  .fe-client > .portrait.tile {
+    width: 2em;
+    height: 2em;
+  }
+  .fe-client b {
+    display: none;
+  }
+  .fe-items {
+    gap: 0.27em;
+    width: auto;
+  }
+  .fe-items > i {
+    width: 2.1em;
+    height: 2.1em;
+  }
+  .fe-items > i > .ico.tile {
+    width: 1.75em;
+    height: 1.75em;
+  }
+  .fe-progress {
+    margin-block: 0.52em;
+  }
+  .fe-keys {
+    margin-block: 0.55em 0.3em;
+  }
+  #game button.fe-key {
+    padding: 0.34em;
+  }
+  .fe-key > .ico.tile {
+    height: 2.1em;
+    width: 2.1em;
+  }
+  .fe-place {
+    aspect-ratio: auto;
+    min-height: 5.6em;
+  }
+  .fe-wing > div:last-child {
+    padding: 0.41em 0.53em;
+    gap: 0.33em;
+  }
+  .fe-wing button {
+    padding: 0.4em;
+  }
+  .fe-wings {
+    margin: 0.36em 0;
+  }
+}
+@media (max-height: 420px) and (orientation: landscape) {
+  #game.has-fete .goalbar {
+    gap: 0.38em;
+  }
+  #game.has-fete .goalbar .mini {
+    min-height: 2.05em;
+    font-size: 10px;
+    padding-block: 0.26em;
+  }
+  .fe-playing .tabs {
+    display: none;
+  }
+  .fe-field {
+    min-height: auto;
+  }
+}
+@media (max-width: 740px) and (orientation: portrait) and (min-aspect-ratio: 54/100) {
+  #game.has-fete .goalbar {
+    gap: 0.46em;
+    max-width: 64vw;
+    flex-wrap: wrap;
+  }
+}
+.fe-medals,
+.fe-medals span,
+.fe-parade b {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+}
+.fe-medals {
+  justify-content: space-between;
+  font-weight: bold;
+  gap: 0.4em;
+  color: #704126;
+  flex-wrap: wrap;
+  margin: 1em 0.12em;
+}
+.fe-medals strong {
+  color: #922c19;
+}
+.fe-medals .ico.tile,
+.fe-parade b .ico.tile {
+  width: 1.9em;
+  height: 1.9em;
+}
+.fe-medals .unlit .ico.tile {
+  filter: grayscale(1);
+  opacity: 0.63;
+}
+.fe-parade {
+  padding: 0.73em 0.99em;
+  margin-top: 0.93em;
+  background: #ffe6a9;
+  border: 1px solid #ba743d;
+  border-radius: 7px;
+}
+.fe-parade b {
+  color: #913728;
+}
+.fe-parade > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0.56em auto;
+  gap: 0.7em;
+}
+.fe-parade button {
+  padding: 0.53em 0.22em;
+}
+.fe-parade small {
+  font-size: 0.9em;
+}
+.fe-parade + .fe-buttons {
+  margin-top: 0.85em;
+}
+.fe-queue.q3 .fe-ticket:last-child,
+.fe-queue.q3 .fe-empty:last-child {
+  grid-column: 1 / -1;
+  width: 49%;
+  justify-self: center;
+}
+.fe-queue:is(.q3, .q4) {
+  margin-top: 0.99em;
+}
+.fe-keys.four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#game button.fe-k3 {
+  background: linear-gradient(155deg, #af5917, #702325);
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  .fe-medals {
+    font-size: 0.91em;
+  }
+  .fe-medals strong {
+    width: 100%;
+  }
+  .fe-parade {
+    padding: 0.65em;
+  }
+  .fe-parade button {
+    font-size: 0.87em;
+  }
+  .fe-parade > div {
+    gap: 0.54em;
+  }
+  .fe-queue .fe-items {
+    gap: 0.23em;
+  }
+  .fe-items > i {
+    width: min(1.9em, 5.45vw);
+    height: min(1.9em, 5.45vw);
+  }
+  .fe-items > i > .ico.tile {
+    width: min(1.64em, 4.8vw);
+    height: min(1.64em, 4.8vw);
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .fe-queue:is(.q3, .q4) {
+    margin-top: 0.68em;
+  }
+  .fe-key kbd {
+    display: none;
+  }
+}
+@media (min-width: 741px) and (min-height: 551px) and (max-height: 805px) {
+  .fe-playing .fe-field:has(.q4, .q3) {
+    padding: 0.72em 0.96em;
+  }
+  .fe-playing .fe-queue:is(.q4, .q3) {
+    margin-block: 0.76em 0.1em;
+  }
+  .fe-playing .fe-queue:is(.q4, .q3) button.fe-ticket {
+    padding-block: 0.38em;
+    gap: 0.36em;
+  }
+  .fe-playing .fe-note {
+    margin-top: 0.61em;
+  }
+  .fe-playing .fe-race {
+    margin-block: 0.27em;
+  }
+}

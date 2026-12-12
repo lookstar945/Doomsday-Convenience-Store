@@ -21,7 +21,11 @@ import * as W from '../src/workshop.ts'
 import * as V from '../src/voyage.ts'
 import * as G from '../src/guild.ts'
 const daily = process.argv.includes('--daily')
-const guild = !daily && process.argv.includes('--guild')
+import * as F from '../src/carnival.ts'
+import * as Q from '../src/rush.ts'
+const carnival = !daily && process.argv.includes('--carnival')
+const opening = Number(process.env.OPENING || 0)
+const guild = carnival || (!daily && process.argv.includes('--guild'))
 const attend = guild && !process.argv.includes('--skip-fair')
 const voyage = guild || (!daily && process.argv.includes('--voyage'))
 const travel = voyage && process.argv.includes('--travel')
@@ -37,19 +41,21 @@ const policies = {
   explorer: [9, 24, 1, 29, 25, 6, 23, 21, 18],
 }
 function play(seed: number, policy: keyof typeof policies) {
-  let s = guild
-    ? G.begin(fresh(seed))
-    : voyage
-      ? V.begin(fresh(seed))
-      : workshop
-        ? W.begin(fresh(seed))
-        : daily
-          ? X.challenge(fresh(seed))
-          : rail
-            ? X.enable(fresh(seed))
-            : lanes
-              ? begin(fresh(seed))
-              : startStreet(fresh(seed))
+  let s = carnival
+    ? F.begin(fresh(seed), undefined, opening)
+    : guild
+      ? G.begin(fresh(seed))
+      : voyage
+        ? V.begin(fresh(seed))
+        : workshop
+          ? W.begin(fresh(seed))
+          : daily
+            ? X.challenge(fresh(seed))
+            : rail
+              ? X.enable(fresh(seed))
+              : lanes
+                ? begin(fresh(seed))
+                : startStreet(fresh(seed))
   const start = s.day
   let survived7 = false,
     visits = 0
@@ -170,6 +176,48 @@ function play(seed: number, policy: keyof typeof policies) {
     }
     assert(act('compete', m.i, m.j))
   }
+  function celebrate() {
+    if (Q.scheduled(s.day)) {
+      const q = Q.parade(s, need(s), fees(s))
+      const sponsor =
+        process.argv.includes('--parade') && q.ready && s.carnival!.stars >= q.stars + 6
+          ? q.donate && [0, 1, 2].every((k) => count(s, k) - need(s)[k] >= q.qty + 16)
+            ? 2
+            : q.pay && s.cash >= q.cash + 600
+              ? 1
+              : 0
+          : 0
+      assert(act('openFete', 0, sponsor))
+      while (s.carnival!.rush) {
+        const r = s.carnival!.rush!,
+          i = r.tickets.findIndex((t) => t !== null),
+          t = r.tickets[i]!
+        const next = apply(s, { type: 'mix', at: s.day, i, j: t.items[Q.index(t)], x: t.id, y: t.version })
+        assert(next)
+        s = next
+      }
+    }
+    const f = s.carnival!
+    if (f.offers.length) {
+      const pick = (
+        policy === 'trade' ? [0, 1, 4, 3, 2] : policy === 'neighbors' ? [3, 2, 1, 0, 4] : [4, 2, 0, 1, 3]
+      ).find((i) => f.offers.includes(i))
+      assert(act('talent', pick, f.trained))
+    }
+    if (F.visiting(s)) {
+      const id = F.visitor(s)!.id
+      const bid = Number(policy === 'trade' && s.cash > 160)
+      if (!act('visitCart', id, bid)) act('visitCart', id, 1 - bid)
+    }
+    if (!s.carnival!.guards && s.carnival!.stars >= F.guardCost && (s.hp < 4 || s.carnival!.stars >= 14))
+      assert(act('relight'))
+  }
+  function expand() {
+    for (const i of policy === 'trade' ? [0, 1, 2] : [2, 1, 0]) {
+      const b = F.build(s, i, need(s), fees(s))
+      if (!b.reason && s.cash > b.p.price + 300 && b.spare >= b.p.qty + 5) assert(act('extend', i, b.l))
+    }
+  }
   let delivered = 0,
     truckDays = 0
   for (let day = start; day <= 100; day++) {
@@ -179,6 +227,7 @@ function play(seed: number, policy: keyof typeof policies) {
       act('perk', policies[policy].find((i) => choices.includes(i)) ?? choices[0])
     }
     assert.equal(s.day, day)
+    if (carnival) celebrate()
     if (runShop && day === start)
       assert(act('route', policy === 'trade' ? 0 : policy === 'neighbors' ? 2 : 1))
     if (active) {
@@ -275,6 +324,7 @@ function play(seed: number, policy: keyof typeof policies) {
     if (!daily && s.cash > 125 && count(s, 2) > need(s)[2] + 6) act('district')
     if (runShop) operateShop()
     if (attend) playFair()
+    if (carnival) expand()
     assert(act('night'))
     assert(
       [...s.bag, ...s.shelf, s.cash, s.rep, s.energy, s.hp].every((x) => Number.isSafeInteger(x) && x >= 0),
@@ -287,6 +337,7 @@ function play(seed: number, policy: keyof typeof policies) {
   }).length
   return {
     guild: s.guild,
+    carnival: s.carnival,
     trips: s.voyage?.visits.reduce((a, b) => a + b, 0) ?? 0,
     finished: s.voyage && s.voyage.signal >= 0,
     workshop: s.workshop,
@@ -314,6 +365,18 @@ for (const strategy of Object.keys(policies) as (keyof typeof policies)[]) {
   console.log(
     strategy,
     JSON.stringify({
+      carnival: carnival
+        ? {
+            opening,
+            floats: avg(runs.map((r) => r.carnival!.floats?.reduce((a, b) => a + b, 0) ?? 0)),
+            complete: runs.filter((r) => r.carnival!.floats?.every((n) => n > 0)).length,
+            saved: avg(runs.map((r) => r.carnival!.saved)),
+            visitors: avg(runs.map((r) => r.carnival!.resolved)),
+            fullyBuilt: runs.filter((r) => r.carnival!.levels.every((n) => n === 3)).length,
+            spent: avg(runs.map((r) => r.carnival!.spent)),
+            stars: avg(runs.map((r) => r.carnival!.stars)),
+          }
+        : undefined,
       guild: guild
         ? {
             wins: avg(runs.map((r) => G.wins(r.guild!))),

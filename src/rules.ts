@@ -17,6 +17,7 @@ import * as X from './express.ts'
 import * as W from './workshop.ts'
 import * as V from './voyage.ts'
 import * as G from './guild.ts'
+import * as F from './carnival.ts'
 import * as S from './seasons.ts'
 import { drawIndex, extraLetters } from './letters.ts'
 export const goods = [
@@ -181,6 +182,7 @@ export type State = {
   workshop?: W.Workshop
   voyage?: V.Voyage
   guild?: G.Guild
+  carnival?: F.Carnival
   version: 1
   street?: Street
   rev: number
@@ -260,14 +262,21 @@ export function featured(s: State) {
 }
 export const energy = (s: State) =>
   2 + Number(s.hired[1]) + perk(s, 9) + Number(chapter.routeBonus(s, 'bus'))
-export const capacity = (s: State) => 3 + s.levels[3] + 2 * perk(s, 16)
+export const capacity = (s: State) => 3 + s.levels[3] + 2 * perk(s, 16) + Number(F.wing(s, 1) > 0)
 export const count = (s: State, i: number) => s.bag[i] + s.shelf[i]
 export const fees = (s: State) =>
-  Math.max(0, s.hired.reduce((a, h, i) => a + (h ? [4, 6, 3][i] : 0), 0) - 2 * perk(s, 27))
+  Math.max(
+    0,
+    s.hired.reduce((a, h, i) => a + (h ? [4, 6, 3][i] : 0), 0) -
+      2 * perk(s, 27) -
+      2 * Number(F.level(s, 3) >= 2),
+  )
 export const need = (s: State) => {
   const w = sky(s),
     tier = Math.min(3, Math.floor(s.day / 14)),
     heat = X.heating(s)
+  const hard = F.hardship(s)
+  if (hard >= 0) heat[hard]++
   return [
     1 + Number(w === 4 || w === 7) * (1 - perk(s, 19)) + tier + heat[0],
     Math.max(0, 1 + Number(w === 2 || w === 6) + tier - perk(s, 6) + 2 * Number(L.affected(s, 2))) +
@@ -284,7 +293,8 @@ export const threat = (s: State) =>
       awning(s) -
       chapter.stormGuard(s) -
       perk(s, 18) -
-      Number(S.built(s, 3)),
+      Number(S.built(s, 3)) -
+      Number(F.wing(s, 2) >= 2),
   )
 export const shortage = (s: State) => need(s).reduce((a, n, i) => a + Math.max(0, n - count(s, i)), 0)
 export const damage = (s: State) => shortage(s) + threat(s) + Number(s.cash < fees(s)) + X.lateDamage(s)
@@ -295,7 +305,9 @@ export const buyPrice = (s: State, i: number, offset = 0) =>
   Math.max(
     1,
     wholesale(s, i) +
-      G.shift(s, i).buy -
+      G.shift(s, i).buy +
+      2 * Number(F.path(s) === 2) -
+      Number(F.level(s, 0) >= 2 && !offset && !L.has(s.rail!.bought, i)) -
       W.discount(s, i) +
       4 * Number(i < 3 && L.affected(s, 1)) -
       perk(s, 7) -
@@ -364,7 +376,8 @@ export const offer = (s: State) => {
       Number(s.rep >= 15) +
       3 * Number(s.district >= 5)) *
       qty +
-    Number(!s.sold) * 4 * perk(s, 12) +
+    Number(!s.sold) * (4 * perk(s, 12) + 6 * Number(F.level(s, 0) >= 1)) +
+    3 * Number(F.wing(s, 0) >= 3 && s.sold < 3) +
     Number(s.hp <= 3) * 5 * perk(s, 17)
   const odds = Math.min(
     95,
@@ -377,6 +390,7 @@ export const trip = (s: State, i: number) => {
   const amount =
     (i === 0 ? 2 : 3) +
     S.boost(s, i) +
+    Number(F.level(s, 4) > 0) +
     Number(s.voyage?.signal === 0 && !s.visited.some((k) => k < 4)) +
     rand(s, 51 + i, 2) +
     perk(s, 1) +
@@ -391,7 +405,8 @@ export const trip = (s: State, i: number) => {
       Number(sky(s) === 3) * 20 +
       Number(sky(s) === 6) * 10 -
       10 * Number(chapter.isDone(s, 'merchant')) -
-      10 * perk(s, 24),
+      10 * perk(s, 24) -
+      15 * Number(F.level(s, 4) >= 2),
   )
   const special = featured(s)
   return {
@@ -511,12 +526,19 @@ function morning(s: State) {
   W.morning(s)
   V.morning(s, goods)
   G.morning(s)
+  F.morning(s)
   s.total =
-    4 + s.levels[3] + perk(s, 5) + Number(s.day >= 5) + Number(s.day >= 12) + chapter.extraCustomer(s)
+    4 +
+    s.levels[3] +
+    perk(s, 5) +
+    Number(s.day >= 5) +
+    Number(s.day >= 12) +
+    chapter.extraCustomer(s) +
+    Number(F.wing(s, 0) >= 1)
   s.mode = s.day === perkDay && options(s).length ? 'perk' : 'open'
   if (s.hired[0]) fill(s)
 }
-function night(s: State) {
+function night(s: State, now: number) {
   const loss = damage(s),
     broke = s.cash < fees(s),
     w = sky(s)
@@ -525,6 +547,8 @@ function night(s: State) {
     s.levels[0] + Number(w === 1 || w === 5) * (Number(s.levels[0] > 0) + 2 * perk(s, 21)),
     s.levels[2] + Number(w === 0 || w === 2) * perk(s, 22),
   ]
+  for (let k = 0; k < 3; k++) products[k] += Number(F.level(s, 2) > k)
+  products[1] += Number(F.wing(s, 2) >= 1)
   if (L.affected(s, 0)) products.fill(0)
   need(s).forEach((n, i) => {
     use(s, i, Math.min(n, count(s, i)))
@@ -534,7 +558,7 @@ function night(s: State) {
   s.cash = Math.max(0, s.cash - fees(s))
   if (broke) s.hired.fill(false)
   s.report = `第 ${s.day} 天 · 成交 ${s.sold} 单，收入 ${s.income} 币。${loss ? '店况 −' + loss + '。' : '平安过夜。'}${broke ? '欠薪，伙计离开了。' : ''}${products.some(Boolean) ? '夜间产出 ' + products.join(' / ') + '（食・水・件）。' : ''}`
-  s.report += X.closeDay(s) + W.closeDay(s) + V.closeDay(s)
+  s.report += X.closeDay(s) + W.closeDay(s) + V.closeDay(s) + F.closeDay(s, now) + F.rescue(s)
   if (!s.hp) {
     s.mode = 'lost'
     return
@@ -548,7 +572,7 @@ function night(s: State) {
   morning(s)
 }
 // A failed command leaves the entire input untouched, including the action revision.
-export function apply(prev: State, a: Action, actor = 0): State | null {
+export function apply(prev: State, a: Action, actor = 0, now = Date.now(), players = 1): State | null {
   if (!Number.isInteger(actor) || actor < 0 || actor > 3) return null
   const s = structuredClone(prev),
     i = a.i ?? -1,
@@ -571,6 +595,19 @@ export function apply(prev: State, a: Action, actor = 0): State | null {
   } else if (s.mode !== 'open') return null
   else
     switch (a.type) {
+      case 'mix':
+      case 'visitCart':
+      case 'openFete':
+      case 'cashFete':
+      case 'talent':
+      case 'redraw':
+      case 'relight':
+      case 'extend': {
+        const note = F.act(s, a, actor, need(s), fees(s), (k, n) => use(s, k, n), goods, now, players)
+        if (!note) return null
+        msg = note
+        break
+      }
       case 'compete':
       case 'guildVote':
       case 'future':
@@ -923,15 +960,19 @@ export function apply(prev: State, a: Action, actor = 0): State | null {
         msg = '与' + crew[i][0] + '道别了'
         break
       case 'night':
-        night(s)
+        night(s, now)
         msg = s.report
         break
       default:
         return null
     }
+  if (a.type !== 'night') msg += F.after(s, a, prev) + F.rescue(s)
   L.award(s)
-  s.log.unshift(msg)
-  s.log.length = Math.min(30, s.log.length)
+  // A full round can contain over 90 individual inputs. Keep its opening and receipt in the shop log.
+  if (a.type !== 'mix' || !s.carnival?.rush) {
+    s.log.unshift(msg)
+    s.log.length = Math.min(30, s.log.length)
+  }
   s.rev++
   return s
 }

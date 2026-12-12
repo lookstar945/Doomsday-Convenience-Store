@@ -1,9 +1,12 @@
 import Phaser from 'phaser'
 import { rank } from './art'
+import { active } from './carnival'
+import { scheduled } from './rush'
 import { sky, type State } from './rules'
 
 import { affected, fittings, furniture } from './lanes'
 
+const festivalDay = (s: State) => active(s) && scheduled(s.day)
 // Fixed utility locations retain their original IDs. Furniture uses floor coordinates.
 export const slots = fittings
 type Piece = Phaser.GameObjects.Image
@@ -105,6 +108,21 @@ export class Decor {
       this.light(x, y, diameter, diameter)
     this.light(796, 446, 645, 338, 'light', 0.12)
     this.light(605, 624, 275, 102, 'amber', 0.12)
+    if (festivalDay(s)) {
+      for (const [x, y, h] of [
+        [540, 187, 56],
+        [620, 153, 46],
+        [700, 124, 44],
+        [900, 124, 44],
+        [980, 153, 46],
+        [1060, 187, 56],
+      ]) {
+        const lamp = this.scene.add.image(x, y, 'pins', 'f1').setName('festival').setDepth(240)
+        lamp.setScale(h / lamp.frame.height)
+        this.pieces.push(lamp)
+        this.light(x, y, 90, 90, 'amber', 0.32)
+      }
+    }
     // The front display holds the exact shelf inventory, back wall the bulk reserves.
     const stand = s.lanes?.layout[8] ?? { x: 519, y: 588, flip: false }
     const tx = (x: number) => stand.x + (x - 519) * (stand.flip ? -1 : 1)
@@ -198,6 +216,7 @@ export class Decor {
       s &&
       [
         rank(s),
+        festivalDay(s),
         ...s.levels,
         ...s.slots,
         ...s.bag,

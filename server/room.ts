@@ -66,7 +66,11 @@ export class Table {
       }
     this.online.set(ws, seat)
     this.room.updated = Date.now()
-    this.send(ws, { welcome: { token: seat.token, id: seat.id }, state: this.room.state })
+    this.send(ws, {
+      ...(this.room.state.carnival ? { clock: Date.now() } : {}),
+      welcome: { token: seat.token, id: seat.id },
+      state: this.room.state,
+    })
     this.people()
   }
   people() {
@@ -145,6 +149,13 @@ export class Table {
           'acceptOrder',
           'lightRoad',
           'signal',
+          'extend',
+          'visitCart',
+          'openFete',
+          'cashFete',
+          'talent',
+          'redraw',
+          'relight',
           'compete',
           'future',
         ].includes(m.action.type)
@@ -152,11 +163,19 @@ export class Table {
         this.send(ws, { err: '这项操作需由房主决定。' })
         return false
       }
-      if (m.rev !== this.room.state.rev) {
+      // Simultaneous orders on independent counters are safe. The server checks
+      // day, ticket id and input version in mix before accepting any ingredient.
+      const independent =
+        m.action.type === 'mix' &&
+        !!this.room.state.carnival?.rush &&
+        Number.isSafeInteger(m.rev) &&
+        m.rev >= 0 &&
+        m.rev < this.room.state.rev
+      if (m.rev !== this.room.state.rev && !independent) {
         this.send(ws, { state: this.room.state, err: '店里刚有变化，请确认后再操作。' })
         return false
       }
-      const next = apply(this.room.state, m.action, p.id)
+      const next = apply(this.room.state, m.action, p.id, Date.now(), this.online.size)
       if (!next) {
         this.send(ws, { err: '当前无法操作' })
         return false
@@ -173,7 +192,12 @@ export class Table {
           this.away.delete(conn)
       this.room.state = next
       this.room.updated = Date.now()
-      this.broadcast({ state: next, by: p.id, action: m.action.type })
+      this.broadcast({
+        state: next,
+        by: p.id,
+        action: m.action.type,
+        ...(m.action.type === 'openFete' ? { clock: Date.now() } : {}),
+      })
       if (previous !== this.away.size) this.people()
       return true
     }
